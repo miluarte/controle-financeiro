@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-// Valores ocultos no Início (olho do card de saldo). Sempre ocultos ao abrir o app; a escolha vale só
+// Valores ocultos no Início (olho no topo, HideValuesButton). Sempre ocultos ao abrir o app; a escolha vale só
 // enquanto o app está aberto (navegar entre telas mantém) e não é gravada no aparelho.
 // Compartilhado entre o card de saldo e o link da análise do mês.
 let hidden = true
