@@ -1,26 +1,26 @@
 'use client'
 
 import { useState } from 'react'
+import { BillItem } from '@/components/bills/bill-item'
 import { BillOccurrenceSheet } from '@/components/bills/bill-occurrence-sheet'
 import { BillsMonthCard } from '@/components/bills/bills-month-card'
 import { CardStatement } from '@/components/bills/card-statement'
 import { Screen } from '@/components/ios/screen'
 import { SegmentedControl } from '@/components/ios/segmented-control'
-import { DueBadge } from '@/components/bills/due-badge'
 import { useWallets } from '@/hooks/use-wallets'
 import { LargeTitleHeader } from '@/components/ios/large-title-header'
 import { ListGroup } from '@/components/ios/list-group'
-import { ListRow } from '@/components/ios/list-row'
-import { CategoryIcon } from '@/components/shared/category-icon'
 import { useCategories } from '@/hooks/use-categories'
 import { useBills } from '@/hooks/use-data'
 import { useCardChargePaid } from '@/hooks/use-card-charge-paid'
 import type { BillOccurrence } from '@/lib/types'
-import { currentMonth, formatCurrency, formatDate, installmentLabel, walletLabel } from '@/lib/utils'
+import { currentMonth, walletLabel } from '@/lib/utils'
 import { LoadingBlock } from '@/components/shared/loading-dots'
 import { useBillDelete } from '@/components/bills/use-bill-delete'
 import { QuickAddSheet } from '@/components/transactions/quick-add-sheet'
 import { Money } from '@/components/shared/money'
+import { HideValuesButton } from '@/components/home/hide-values-button'
+import { HideValuesScope } from '@/components/home/hide-values-scope'
 import { displayCategoryMap } from '@/lib/categories'
 
 export default function BillsPage() {
@@ -36,6 +36,7 @@ export default function BillsPage() {
   const del = useBillDelete()
   const askEnd = del.ask
   const catById = displayCategoryMap(categories)
+  const catOf = (o: BillOccurrence) => (o.bill.categoryId ? catById.get(o.bill.categoryId) : undefined)
 
   // Contas mostra só o que é fixo; as faturas dos cartões ficam na aba Cartões.
   // Gastos fixos cobrados no cartão já entram na fatura: não são pagos à parte.
@@ -55,9 +56,11 @@ export default function BillsPage() {
     + onCard.reduce((s, o) => s + (cardChargePaid(o) ? o.amount : 0), 0)
 
   return (
-    <Screen variant={view === 'cards' ? 'grouped' : 'page'}>
+    <Screen variant="grouped">
       {del.sheet}
-      <LargeTitleHeader title="Contas" />
+      {/* olho do topo fechado: oculta todos os valores da aba (as folhas abertas daqui ficam fora) */}
+      <HideValuesScope>
+      <LargeTitleHeader title="Contas" actions={<HideValuesButton tone="glass" />} />
       <div className="space-y-7 px-4 pt-2">
         <SegmentedControl aria-label="Visão" value={view} onChange={setView}
           options={[{ value: 'cards', label: 'Todas' }, { value: 'fixed', label: 'Fixas' }]} />
@@ -74,68 +77,34 @@ export default function BillsPage() {
         ) : (
           <>
           {bills.length > 0 && (
-          <ListGroup header={`Contas · ${bills.length}`}>
-            {bills.map(o => {
-              const cat = o.bill.categoryId ? catById.get(o.bill.categoryId) : undefined
-              const to = o.bill.recipient ? ` · Para ${o.bill.recipient.name}` : ''
-              return (
-                <ListRow
-                  key={o.id}
-                  onClick={() => setOpenBill(o)}
-                  onDelete={() => askEnd(o)}
-                  leading={<CategoryIcon icon={cat?.icon ?? 'ellipsis'} />}
-                  title={o.bill.name}
-                  subtitle={<span className="flex min-w-0 items-center gap-1.5"><span className="truncate">Vence {formatDate(o.dueDate).slice(0, 5)}{to}</span> <DueBadge dueDate={o.dueDate} paid={!!o.paidAt} /></span>}
-                  trailing={<Money cents={o.amount} />}
-                  trailingSubtitle={installmentLabel(o.installmentN, o.bill.installmentsTotal)}
-                  chevron
-                />
-              )
-            })}
-          </ListGroup>
+            <ListGroup variant="plain" header={`Contas · ${bills.length}`}>
+              {bills.map(o => (
+                <BillItem key={o.id} occurrence={o} kind="bill" category={catOf(o)}
+                  onClick={() => setOpenBill(o)} onDelete={() => askEnd(o)} />
+              ))}
+            </ListGroup>
           )}
           {onCard.length > 0 && (
-            <ListGroup header={`Fixas no cartão · ${onCard.length}`} footer="Contam como pagas quando a fatura ou a própria cobrança é paga.">
-              {onCard.map(o => {
-                const cat = o.bill.categoryId ? catById.get(o.bill.categoryId) : undefined
-                return (
-                  <ListRow
-                    key={o.id}
-                    onClick={() => setOpenBill(o)}
-                    onDelete={() => askEnd(o)}
-                    leading={<CategoryIcon icon={cat?.icon ?? 'ellipsis'} />}
-                    title={o.bill.name}
-                    subtitle={`Dia ${formatDate(o.dueDate).slice(0, 5)} · ${cardName(o.bill.walletId)}`}
-                    trailing={<Money cents={o.amount} size="rowRegular" tone="muted" />}
-                    chevron
-                  />
-                )
-              })}
+            <ListGroup variant="plain" header={`Fixas no cartão · ${onCard.length}`} footer="Contam como pagas quando a fatura ou a própria cobrança é paga.">
+              {onCard.map(o => (
+                <BillItem key={o.id} occurrence={o} kind="card" category={catOf(o)} cardName={cardName(o.bill.walletId)}
+                  onClick={() => setOpenBill(o)} onDelete={() => askEnd(o)} />
+              ))}
             </ListGroup>
           )}
           {incomes.length > 0 && (
-            <ListGroup header={`A receber · ${formatCurrency(incomes.reduce((s, o) => s + o.amount, 0))}`}>
-              {incomes.map(o => {
-                const cat = o.bill.categoryId ? catById.get(o.bill.categoryId) : undefined
-                return (
-                  <ListRow
-                    key={o.id}
-                    onClick={() => setOpenBill(o)}
-                    onDelete={() => askEnd(o)}
-                    leading={<CategoryIcon tone="success" icon={cat?.icon ?? 'ellipsis'} />}
-                    title={o.bill.name}
-                    subtitle={<span className="flex items-center gap-1.5">Dia {formatDate(o.dueDate).slice(0, 5)} <DueBadge dueDate={o.dueDate} paid={!!o.paidAt} income /></span>}
-                    trailing={<Money cents={o.amount} tone="success" sign="+" />}
-                    chevron
-                  />
-                )
-              })}
+            <ListGroup variant="plain" header={<>A receber · <Money size="inherit" tone="inherit" cents={incomes.reduce((s, o) => s + o.amount, 0)} /></>}>
+              {incomes.map(o => (
+                <BillItem key={o.id} occurrence={o} kind="income" category={catOf(o)}
+                  onClick={() => setOpenBill(o)} onDelete={() => askEnd(o)} />
+              ))}
             </ListGroup>
           )}
           </>
         )}
         </>}
       </div>
+      </HideValuesScope>
       <BillOccurrenceSheet occurrence={openBill} onClose={() => setOpenBill(null)}
         onEdit={o => { setOpenBill(null); setEditing(o) }} />
       {editing && <QuickAddSheet key={editing.id} open editBill={editing} onOpenChange={o => { if (!o) setEditing(null) }} />}

@@ -48,7 +48,12 @@ function TransactionsContent() {
   )
   const transactions = searching ? allSorted : monthList
   const loading = searching ? all.loading : monthLoading
-  const [extra, setExtra] = useState(() => ({ ...NO_FILTER, walletIds: params.get('pagamento')?.split(',').filter(Boolean) ?? [] }))
+  // ?pagamento=id,id (aba Cartões) e ?categoria=id (Análise > Por categoria, "Ver detalhes") já abrem filtrados
+  const [extra, setExtra] = useState(() => ({
+    ...NO_FILTER,
+    walletIds: params.get('pagamento')?.split(',').filter(Boolean) ?? [],
+    categoryIds: params.get('categoria')?.split(',').filter(Boolean) ?? [],
+  }))
   const showTransaction = useShowTransaction()
   const [showDuplicates, setShowDuplicates] = useState(false)
   const duplicates = useMemo(() => findDuplicates(monthList), [monthList])

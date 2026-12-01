@@ -1,13 +1,10 @@
 'use client'
 
-import { MemberAvatar } from '@/components/family/member-avatar'
-import { ListRow } from '@/components/ios/list-row'
+import { ItemRow } from '@/components/ios/item-row'
 import type { PersonGroup } from '@/hooks/use-card-invoices'
-import { formatDate, walletLabel } from '@/lib/utils'
 import { InvoiceStatus, PixStatus } from './invoice-status'
-import { Money } from '@/components/shared/money'
 
-// Uma pessoa na aba Cartões: soma das faturas de todos os cartões dela (ou meus, no caso de quem me deve)
+// Uma pessoa em Contas (Repassar / A receber): soma das faturas de todos os cartões dela (ou meus, no caso de quem me deve)
 // e dos Pix divididos com ela.
 export function PersonRow({ group: g, kind, onClick }: { group: PersonGroup; kind: 'owe' | 'receive'; onClick: () => void }) {
   const pix = g.pix.length === 0 ? null : g.pix.length === 1 ? `Pix${g.pix[0].place ? ` ${g.pix[0].place}` : ''}` : `${g.pix.length} Pix`
@@ -15,11 +12,12 @@ export function PersonRow({ group: g, kind, onClick }: { group: PersonGroup; kin
   if (g.invoices.length) {
     // a fatura que importa agora: a primeira ainda em aberto (ou a última, se tudo foi pago)
     const next = g.invoices.find(i => i.debt.open > 0) ?? g.invoices[g.invoices.length - 1]
+    // só a quantidade de cartões (sem vencimento); o selo mostra se alguma fatura venceu
     const cards = new Set(g.invoices.map(i => i.wallet.id)).size
-    const what = cards === 1 ? walletLabel(next.wallet) : `${cards} cartões`
+    const what = cards === 1 ? '1 cartão' : `${cards} cartões`
     subtitle = (
       <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate">{what} · vence {formatDate(next.debt.dueDate).slice(0, 5)}{pix ? ` · ${pix}` : ''}</span>
+        <span className="truncate">{what}{pix ? ` · ${pix}` : ''}</span>
         <InvoiceStatus debt={next.debt} kind={kind} />
       </span>
     )
@@ -33,15 +31,13 @@ export function PersonRow({ group: g, kind, onClick }: { group: PersonGroup; kin
     )
   }
   return (
-    <ListRow
+    <ItemRow
       onClick={onClick}
-      leading={<MemberAvatar name={g.name} color={g.color} size="md" />}
-      title={g.name}
+      avatar={{ name: g.name, color: g.color, src: g.avatarUrl }}
+      title={<span className="truncate">{g.name}</span>}
       subtitle={subtitle}
-      trailing={
-        <Money cents={g.open > 0 ? g.open : g.total} tone={kind === 'receive' && g.open > 0 ? 'success' : 'default'} />
-      }
-      chevron
+      cents={g.open > 0 ? g.open : g.total}
+      tone={kind === 'receive' && g.open > 0 ? 'success' : 'default'}
     />
   )
 }

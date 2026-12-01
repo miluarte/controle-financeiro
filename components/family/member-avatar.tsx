@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils'
 
 const avatarVariants = cva('flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold', {
   variants: {
-    size: { sm: 'size-7 text-footnote', md: 'size-9 text-subheadline', lg: 'size-14 text-title2', xl: 'size-24 text-large-title' },
+    // item: mesmo tamanho do ícone de categoria no item de lista (ItemRow)
+    size: { sm: 'size-7 text-footnote', md: 'size-9 text-subheadline', item: 'size-11 text-headline', lg: 'size-14 text-title2', xl: 'size-24 text-large-title' },
     // hero: no topo rosa do Início, com borda branca e sombra para parecer um botão
     tone: { default: '', hero: 'border-2 border-on-hero bg-on-hero text-hero shadow-control' },
   },

@@ -280,6 +280,19 @@
   box-shadow: var(--glass-elevation);
 }
 
+/* Rolagem sem barra visível (carrossel de cartões): continua rolando com o dedo, o trackpad e o teclado. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Carrossel com os vizinhos aparecendo nas bordas: itens w-full (= 80% da faixa) e esta margem lateral,
+   onde os vizinhos aparecem, para o primeiro e o último também pararem no centro. */
+@utility carousel-peek {
+  padding-inline: calc((100% - 80%) / 2);
+  scroll-padding-inline: calc((100% - 80%) / 2);
+}
+
 /* Carregando: três pontos que sobem e clareiam em sequência (LoadingDots) */
 @keyframes loading-dot {
   0%, 80%, 100% { opacity: var(--opacity-30); transform: translateY(0); }

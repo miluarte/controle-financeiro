@@ -21,6 +21,8 @@ export interface PersonGroup {
   id: string
   name: string
   color: string
+  // foto de perfil da pessoa (null = só a inicial na cor)
+  avatarUrl: string | null
   invoices: PersonInvoice[]
   // Pix divididos com a pessoa (ela pagou e eu devo, ou eu paguei e ela me deve)
   pix: SharedDebt[]
@@ -43,10 +45,10 @@ const pixInMonth = (d: SharedDebt, month: string) => {
 
 type Entry = { personId: string; name: string; color: string } & ({ inv: PersonInvoice } | { pix: SharedDebt })
 
-function group(list: Entry[]): PersonGroup[] {
+function group(list: Entry[], srcOf: (id: string) => string | null): PersonGroup[] {
   const map = new Map<string, PersonGroup>()
   for (const e of list) {
-    const g = map.get(e.personId) ?? { id: e.personId, name: e.name, color: e.color, invoices: [], pix: [], total: 0, open: 0, reported: 0 }
+    const g = map.get(e.personId) ?? { id: e.personId, name: e.name, color: e.color, avatarUrl: srcOf(e.personId), invoices: [], pix: [], total: 0, open: 0, reported: 0 }
     const d = 'inv' in e ? e.inv.debt : e.pix
     if ('inv' in e) g.invoices.push(e.inv)
     else g.pix.push(e.pix)
@@ -80,6 +82,7 @@ export function useCardInvoices(month: string) {
 
   return useMemo(() => {
     const colorOf = (id: string) => members.find(m => m.userId === id)?.avatarColor ?? 'gray'
+    const srcOf = (id: string) => members.find(m => m.userId === id)?.avatarUrl ?? null
     const nameOf = (id: string) => members.find(m => m.userId === id)?.name ?? 'Membro'
 
     // meus cartões: a fatura que vence no mês (cartão sem fatura no mês também aparece, zerado)
@@ -106,7 +109,7 @@ export function useCardInvoices(month: string) {
       }),
       ...shared.filter(d => d.debtorId === me && d.payerId !== me && pixInMonth(d, month))
         .map((d): Entry => ({ personId: d.payerId, name: nameOf(d.payerId), color: colorOf(d.payerId), pix: d })),
-    ])
+    ], srcOf)
 
     // o que outras pessoas me devem nos meus cartões, por pessoa (acerto confirmado abate da própria fatura)
     const settlements: Settlement[] = rec?.settlements ?? []
@@ -127,7 +130,7 @@ export function useCardInvoices(month: string) {
     // Pix que eu paguei e outras pessoas me devem
     ...shared.filter(d => d.payerId === me && d.debtorId !== me && pixInMonth(d, month))
       .map((d): Entry => ({ personId: d.debtorId, name: nameOf(d.debtorId), color: colorOf(d.debtorId), pix: d })),
-    ])
+    ], srcOf)
 
     const toPay = mine.reduce((s, i) => s + (i.paid ? 0 : i.amount - i.paidAmount), 0) + owe.reduce((s, g) => s + g.open, 0)
     const toReceive = receive.reduce((s, g) => s + g.open, 0)

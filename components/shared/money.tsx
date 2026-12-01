@@ -1,5 +1,13 @@
+'use client'
+
+import { createContext, useContext } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn, formatCurrency } from '@/lib/utils'
+
+// Máscara para todos os valores de um trecho da tela (ex.: Início com o olho fechado). Vale para todo
+// Money dentro do provider; um `mask` passado direto no Money tem prioridade.
+const MoneyMaskContext = createContext<string | undefined>(undefined)
+export const MoneyMaskProvider = MoneyMaskContext.Provider
 
 // Valor em dinheiro (centavos → "R$ 1.234,56"), sempre com algarismos de largura fixa.
 // Tamanho e cor por variant; mudar aqui muda todos os valores do app.
@@ -39,9 +47,11 @@ interface MoneyProps extends VariantProps<typeof moneyVariants> {
 }
 
 export function Money({ cents, sign, mask, suffix, as: Tag = 'span', size, tone, className }: MoneyProps) {
+  const scopeMask = useContext(MoneyMaskContext)
+  const shownMask = mask ?? scopeMask
   return (
     <Tag className={cn(moneyVariants({ size, tone }), className)}>
-      {mask ?? `${sign ?? ''}${formatCurrency(cents)}`}{suffix}
+      {shownMask ?? `${sign ?? ''}${formatCurrency(cents)}`}{suffix}
     </Tag>
   )
 }

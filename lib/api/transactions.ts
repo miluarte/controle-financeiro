@@ -34,6 +34,23 @@ export const transactionsApi = {
     return rows.map(toTransaction)
   },
 
+  // Meus gastos confirmados num período (`to` inclusive), só categoria e valor: tela de categorias da Análise.
+  // Mesma regra do category_spending (gasto, confirmado, atribuído a mim).
+  // A API devolve até 1.000 linhas por vez: busca em páginas.
+  expensesInRange: async (userId: string, from: string, to: string) => {
+    const all: { categoryId: string | null; amount: number }[] = []
+    for (let start = 0; ; start += 1000) {
+      const rows = unwrap(
+        await supabase.from('transactions').select('id, category_id, amount')
+          .eq('assigned_to', userId).eq('status', 'confirmed').eq('type', 'expense')
+          .gte('date', from).lte('date', to)
+          .order('id').range(start, start + 999),
+      )
+      all.push(...rows.map(r => ({ categoryId: r.category_id as string | null, amount: Number(r.amount) })))
+      if (rows.length < 1000) return all
+    }
+  },
+
   // Todas as minhas (exportação CSV e detecção de duplicadas na importação).
   getAllMine: async (userId: string) => {
     const all: Transaction[] = []

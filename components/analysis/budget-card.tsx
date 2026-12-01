@@ -5,11 +5,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ProgressBar, toneFor } from '@/components/shared/progress-bar'
 import { averagePerDay, freePerDay, paceStatus, type Pace } from '@/lib/analysis'
-import { formatCurrency } from '@/lib/utils'
 import { BudgetSheet } from './budget-sheet'
 import { PaceSparkline } from './pace-sparkline'
 import { Money } from '@/components/shared/money'
-import { Panel } from '@/components/ios/panel'
+import { SectionHeader } from '@/components/ios/section-header'
 import { Stat } from '@/components/ios/stat'
 
 const PACE_LABEL: Record<Pace, { text: string; variant: 'success' | 'secondary' | 'destructive' }> = {
@@ -18,8 +17,8 @@ const PACE_LABEL: Record<Pace, { text: string; variant: 'success' | 'secondary' 
   above: { text: 'Acima do ritmo', variant: 'destructive' },
 }
 
-// ANA-1, ANA-2 e ANA-3 num card só: gasto contra o orçamento, ritmo do mês, quanto resta,
-// livre por dia e média por dia.
+// ANA-1, ANA-2 e ANA-3, direto no fundo da tela (o gasto do mês fica no cabeçalho do mês, MonthChartHeader):
+// gasto contra o orçamento, ritmo do mês, quanto resta, livre por dia e média por dia.
 export function BudgetCard({ month, spent, budget, cumulative, day }: {
   month: string; spent: number; budget: number | null; cumulative: number[]; day: number
 }) {
@@ -39,36 +38,27 @@ export function BudgetCard({ month, spent, budget, cumulative, day }: {
   ]
 
   return (
-    <Panel className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-subheadline text-muted-foreground">Gasto no mês</p>
-          <Money as="p" size="title" cents={spent} />
-        </div>
-        {budget ? <Button variant="plain" size="nav" className="-mr-2" onClick={() => setEditing(true)}>Editar</Button> : null}
-      </div>
-
+    <section className="space-y-3">
+      <SectionHeader title="Orçamento" />
       {budget ? (
         <>
           <ProgressBar value={ratio} tone={toneFor(ratio)} />
           <div className="flex items-center justify-between gap-2">
-            <p className="text-footnote text-muted-foreground">{Math.round(ratio * 100)}% de {formatCurrency(budget)}</p>
+            <p className="min-w-0 truncate text-footnote text-muted-foreground">
+              {Math.round(ratio * 100)}% do orçamento de <Money size="inherit" tone="inherit" cents={budget} />
+            </p>
             {pace && day > 0 && <Badge variant={pace.variant}>{pace.text}</Badge>}
           </div>
           {day > 0 && (
             <div className="space-y-1">
               <PaceSparkline cumulative={cumulative} budget={budget} day={day} />
               <p className="text-footnote text-muted-foreground">
-                Até hoje {formatCurrency(realToday)} · ideal {formatCurrency(Math.round((budget * day) / days))}
+                Até hoje <Money size="inherit" tone="inherit" cents={realToday} /> · ideal <Money size="inherit" tone="inherit" cents={Math.round((budget * day) / days)} />
               </p>
             </div>
           )}
         </>
-      ) : (
-        <button type="button" onClick={() => setEditing(true)} className="text-body text-tint">
-          Definir orçamento do mês
-        </button>
-      )}
+      ) : null}
 
       {stats.length > 0 && (
         <dl className="grid grid-cols-3 gap-2 border-t border-separator pt-3">
@@ -79,7 +69,10 @@ export function BudgetCard({ month, spent, budget, cumulative, day }: {
           ))}
         </dl>
       )}
+      <Button variant="plain" size="nav" className="-ml-2" onClick={() => setEditing(true)}>
+        {budget ? 'Editar orçamento' : 'Definir orçamento'}
+      </Button>
       <BudgetSheet open={editing} onOpenChange={setEditing} month={month} current={budget} />
-    </Panel>
+    </section>
   )
 }

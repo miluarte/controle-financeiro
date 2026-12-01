@@ -28,7 +28,8 @@ if (token && host) {
     ? 'NEXT_PUBLIC_POSTHOG_HOST'
     : 'NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN'
 
-  throw new Error(
-    `${missingVariable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missingVariable} is configured`,
+  // Só avisa: sem PostHog o app continua funcionando (um erro aqui trava o carregamento).
+  console.warn(
+    `${missingVariable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This warning stops appearing once ${missingVariable} is configured`,
   )
 }
