@@ -4,18 +4,16 @@ import { cva } from 'class-variance-authority'
 import { cn, currentMonth, monthName } from '@/lib/utils'
 
 // Gráfico de barras por mês: uma barra por mês, a do mês escolhido na cor principal e as outras
-// no tom claro dela. Tocar numa barra escolhe o mês. Sem números: o valor fica fora do gráfico.
-// O rótulo do mês atual fica num selo em cápsula, para não confundir com o mês escolhido.
+// no tom claro dela. Tocar numa barra escolhe o mês. Sem números: o valor fica fora do gráfico (MonthChartHeader).
 const barVariants = cva('w-full rounded-lg transition-colors', {
   variants: { selected: { true: 'bg-primary', false: 'bg-primary/(--alpha-soft)' } },
   defaultVariants: { selected: false },
 })
-const labelVariants = cva('rounded-full px-1 text-caption2 font-bold whitespace-nowrap uppercase', {
+const labelVariants = cva('px-1 text-caption2 font-bold whitespace-nowrap uppercase', {
   variants: {
     selected: { true: 'text-foreground', false: 'text-muted-foreground' },
-    current: { true: 'bg-primary/(--alpha-faint) text-tint', false: '' },
   },
-  defaultVariants: { selected: false, current: false },
+  defaultVariants: { selected: false },
 })
 
 interface MonthBarChartProps {
@@ -45,7 +43,7 @@ export function MonthBarChart({ months, value, onChange, className }: MonthBarCh
               {/* altura proporcional ao maior mês; mês sem gasto fica com um traço */}
               <span className={cn(barVariants({ selected }), 'min-h-1')} style={{ height: `${(m.total / max) * 100}%` }} />
             </span>
-            <span className={labelVariants({ selected, current })}>{label(m.month)}</span>
+            <span className={labelVariants({ selected })}>{label(m.month)}</span>
           </button>
         )
       })}
