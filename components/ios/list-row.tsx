@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority'
-import { AltArrowRightLinearIcon } from '@solar-icons/react'
+import { AltArrowDownLinearIcon, AltArrowRightLinearIcon, AltArrowUpLinearIcon } from '@solar-icons/react'
 import { cn } from '@/lib/utils'
 import { SwipeActions, type SwipeExtra } from './swipe-actions'
 
@@ -40,7 +40,8 @@ interface ListRowProps extends VariantProps<typeof rowVariants> {
   trailing?: React.ReactNode
   // segunda linha à direita, embaixo do valor (ex.: "em 12x"), no tom do subtítulo
   trailingSubtitle?: React.ReactNode
-  chevron?: boolean
+  // true: seta para a direita (abre outra tela); 'down' / 'up': item que abre e fecha no lugar (fechado / aberto)
+  chevron?: boolean | 'down' | 'up'
   onClick?: () => void
   // deslizar para a esquerda revela a lixeira
   onDelete?: () => void
@@ -80,7 +81,10 @@ export function ListRow({
             <span className={cn('whitespace-nowrap text-subheadline', secondaryTone(tone))}>{trailingSubtitle}</span>
           </span>
         ) : <span className="shrink-0 text-muted-foreground">{trailing}</span>)}
-        {chevron && <AltArrowRightLinearIcon className={cn('size-4 shrink-0 stroke-(length:--icon-stroke-chevron)', secondaryTone(tone))} />}
+        {chevron && (() => {
+          const Icon = chevron === 'down' ? AltArrowDownLinearIcon : chevron === 'up' ? AltArrowUpLinearIcon : AltArrowRightLinearIcon
+          return <Icon className={cn('size-4 shrink-0 stroke-(length:--icon-stroke-chevron)', secondaryTone(tone))} />
+        })()}
       </span>
     </>
   )

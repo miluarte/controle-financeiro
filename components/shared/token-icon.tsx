@@ -301,13 +301,16 @@ interface TokenIconProps {
   color: string
   size?: 'sm' | 'md' | 'lg' | 'xl'
   active?: boolean
+  // soft: fundo claro da cor e ícone na cor (padrão). solid: fundo na cor sólida e ícone branco, sem trocar o
+  // ícone para Bold (ex.: tela Categorias da Análise, a única com a cor da categoria preenchida)
+  fill?: 'soft' | 'solid'
   className?: string
 }
 
-export function TokenIcon({ icon, color, size = 'md', active, className }: TokenIconProps) {
+export function TokenIcon({ icon, color, size = 'md', active, fill = 'soft', className }: TokenIconProps) {
   const map = active ? ICON_MAP_ACTIVE : ICON_MAP
   const Icon = (map[icon as IconToken] ?? WalletMoneyLinearIcon) as SolarIcon
-  const palette = active ? ACTIVE_COLOR_CLASSES : COLOR_CLASSES
+  const palette = active || fill === 'solid' ? ACTIVE_COLOR_CLASSES : COLOR_CLASSES
   const colorClass = palette[color as ColorToken] ?? palette.gray
   const s = SIZE[size] ?? SIZE.md
 
