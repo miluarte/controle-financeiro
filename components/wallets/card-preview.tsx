@@ -29,6 +29,13 @@ const cardVariants = cva(
 
 type Finish = NonNullable<Parameters<typeof cardVariants>[0]>['finish']
 
+// Acabamento salvo na carteira → variant (valor desconhecido vira preto). Usado também pelo CardFace (aba Cartões).
+export function finishOf(finish: string): Finish {
+  return (finish in FINISH_KEYS ? finish : 'black') as Finish
+}
+
+export { cardVariants }
+
 interface CardPreviewProps {
   name: string
   finish: string
@@ -39,7 +46,7 @@ interface CardPreviewProps {
 }
 
 export function CardPreview({ name, finish, typeLabel, subtitle, size, className }: CardPreviewProps) {
-  const f = (finish in FINISH_KEYS ? finish : 'black') as Finish
+  const f = finishOf(finish)
   if (size === 'sm') return <div className={cn(cardVariants({ finish: f, size }), className)} aria-hidden />
   return (
     <div className={cn(cardVariants({ finish: f, size }), className)}>
