@@ -34,8 +34,8 @@ export function HomeHero({ children }: { children: React.ReactNode }) {
           <Link href="/transactions?busca=1" aria-label="Buscar" className={heroButtonVariants()}>
             <MagnifierLinearIcon />
           </Link>
-          <NotificationsButton tone="hero" />
           <HideValuesButton />
+          <NotificationsButton tone="hero" />
         </header>
         {children}
       </div>
