@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, useState } from 'react'
-import { useParams, useSearchParams } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import { MemberCardView } from '@/components/cards/member-card-view'
 import { OwnerCardView } from '@/components/cards/owner-card-view'
 import { LargeTitleHeader } from '@/components/ios/large-title-header'
@@ -13,14 +13,13 @@ import { useWallets } from '@/hooks/use-wallets'
 import { walletLabel } from '@/lib/utils'
 
 // Detalhe do cartão: visão do titular ou do membro com quem o cartão foi compartilhado.
-// ?fatura=AAAA-MM abre nessa fatura.
+// ?fatura=AAAA-MM abre nessa fatura (e guarda a fatura escolhida, para voltar nela).
 export default function CardPage() {
   return <Suspense><CardContent /></Suspense>
 }
 
 function CardContent() {
   const { id } = useParams<{ id: string }>()
-  const initialRef = useSearchParams().get('fatura')
   const { wallets: own, loading } = useOwnWallets()
   const { wallets: usable } = useWallets()
   const mine = own.find(w => w.id === id)
@@ -39,7 +38,7 @@ function CardContent() {
               subtitle={wallet.closingDay ? `Fecha dia ${wallet.closingDay} · vence dia ${wallet.dueDay}` : undefined} />
           </div>
         )}
-        {mine && mine.type === 'credit' ? <OwnerCardView wallet={mine} initialRef={initialRef} />
+        {mine && mine.type === 'credit' ? <OwnerCardView wallet={mine} />
           : shared ? <MemberCardView wallet={shared} />
           : !loading && <p className="text-subheadline text-muted-foreground">Cartão não encontrado.</p>}
       </div>

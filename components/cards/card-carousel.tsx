@@ -20,6 +20,9 @@ interface CardCarouselProps {
 export function CardCarousel({ count, value, onChange, renderItem, label, className }: CardCarouselProps) {
   const ref = useRef<HTMLDivElement>(null)
   const frame = useRef(0)
+  // último cartão escolhido pelo próprio carrossel (deslizar ou tocar); escolha de fora (ex.: ao voltar para
+  // a tela, com o cartão guardado no endereço) leva o cartão para o centro sem animar
+  const shown = useRef(0)
 
   // o cartão mais perto do centro é o escolhido
   function onScroll() {
@@ -38,13 +41,22 @@ export function CardCarousel({ count, value, onChange, renderItem, label, classN
         const d = Math.abs(r.left + r.width / 2 - center)
         if (d < dist) { dist = d; best = i }
       })
+      shown.current = best
       if (best !== value) onChange(best)
     })
   }
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  useEffect(() => {
+    if (value === shown.current) return
+    const child = ref.current?.children[value] as HTMLElement | undefined
+    if (!child) return
+    shown.current = value
+    child.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' })
+  }, [value, count])
 
   function select(i: number) {
     const child = ref.current?.children[i] as HTMLElement | undefined
+    shown.current = i
     child?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
     onChange(i)
   }
