@@ -77,7 +77,8 @@ export function OwnerCardView({ wallet, initialRef }: { wallet: OwnWallet; initi
   const reported = settlements.filter(st => st.status === 'reported')
   const paidAt = paid.find(p => p.walletId === wallet.id && p.refMonth.slice(0, 7) === ref)?.paidAt ?? null
   const closed = ref < openRef
-  const shared = wallet.shareScope !== 'none'
+  // divisão por pessoa: cartão compartilhado ou com compra de outra pessoa (mesmo sem compartilhar)
+  const byManyPeople = wallet.shareScope !== 'none' || byPerson.size > 1
 
   // limite usado: tudo o que falta pagar no cartão, de todas as pessoas (fatura fechada e não paga,
   // aberta e parcelas futuras), calculado no banco pela view card_limit_used
@@ -106,7 +107,7 @@ export function OwnerCardView({ wallet, initialRef }: { wallet: OwnWallet; initi
         <div className="text-center">
           <Money as="p" size="display" cents={total} />
         </div>
-        {shared && byPerson.size > 0 && (
+        {byManyPeople && byPerson.size > 0 && (
           <ul className="space-y-2 border-t border-separator pt-3">
             {[...byPerson.entries()].sort((a, b) => b[1] - a[1]).map(([id, v]) => {
               const p = people.find(x => x.userId === id)
@@ -180,7 +181,7 @@ export function OwnerCardView({ wallet, initialRef }: { wallet: OwnWallet; initi
         ) : (
           <TransactionItem key={main.id} transaction={main}
             category={main.categoryId ? catById.get(main.categoryId) : undefined}
-            note={shared ? `de ${nameOf(main.owner)}` : undefined}
+            note={`de ${nameOf(main.owner)}`}
             onClick={() => showTransaction(main)}
             onDelete={() => delTx.ask(main)} />
         ))}
