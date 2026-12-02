@@ -31,6 +31,9 @@ export const walletsApi = {
     return [...unwrap(own).map(toWallet), ...unwrap(shared).map(toWallet)]
   },
 
+  // Cartões de outras pessoas em que tenho compras (compartilhados comigo ou não): para o "Repassar".
+  debtWallets: async (): Promise<Wallet[]> => unwrap(await supabase.rpc('debt_wallets')).map(toWallet),
+
   // Só as minhas, inclusive arquivadas (tela de carteiras).
   getOwn: async (): Promise<OwnWallet[]> => {
     const rows = unwrap(await supabase.from('wallets').select('*').order('sort_order').order('created_at'))
