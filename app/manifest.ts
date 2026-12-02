@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Troco — Controle financeiro',
     short_name: 'Troco',
     description: 'Controle financeiro pessoal',
-    start_url: '/',
+    start_url: '/home',
     display: 'standalone',
     orientation: 'portrait',
     background_color: SYSTEM_COLORS.pageLight,
