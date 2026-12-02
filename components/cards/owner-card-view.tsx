@@ -23,6 +23,7 @@ import { formatCurrency, formatDate, monthName, todayIso } from '@/lib/utils'
 import { ListRow } from '@/components/ios/list-row'
 import { ConfirmSettlementSheet } from './confirm-settlement-sheet'
 import { InvoiceNavigator } from './invoice-navigator'
+import { useUrlState } from '@/hooks/use-url-state'
 import { ShareCardGroup } from './share-card-group'
 import { personStatementPdf, shareOrDownload } from '@/lib/person-statement-pdf'
 import { useTransactionDelete } from '@/components/transactions/use-transaction-delete'
@@ -32,8 +33,8 @@ import { Panel } from '@/components/ios/panel'
 import { displayCategoryMap } from '@/lib/categories'
 
 // CAR-5 e VIS-3: visão do titular. Fatura total, fatia de cada pessoa, limite, compras e compartilhamento.
-// initialRef (AAAA-MM): fatura que abre primeiro (ex.: a que vence no mês, vinda da aba Cartões).
-export function OwnerCardView({ wallet, initialRef }: { wallet: OwnWallet; initialRef?: string | null }) {
+// A fatura escolhida fica no endereço (?fatura=AAAA-MM): abre nela e volta nela depois de abrir uma compra.
+export function OwnerCardView({ wallet }: { wallet: OwnWallet }) {
   const { session } = useSession()
   const { profile } = useProfile()
   const { family, status } = useFamily()
@@ -42,7 +43,7 @@ export function OwnerCardView({ wallet, initialRef }: { wallet: OwnWallet; initi
   const { categories } = useCategories()
   const today = todayIso()
   const openRef = openInvoiceRef(wallet, today)
-  const [ref, setRef] = useState(initialRef ?? openRef)
+  const [ref, setRef] = useUrlState('fatura', openRef)
   const [paying, setPaying] = useState<InvoiceRef | null>(null)
   const [checking, setChecking] = useState(false)
   const showTransaction = useShowTransaction()

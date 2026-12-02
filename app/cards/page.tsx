@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import type { InvoiceRef } from '@/components/bills/invoice-sheet'
 import { InvoiceSheet } from '@/components/bills/invoice-sheet'
 import { ReconcileSheet } from '@/components/bills/reconcile-sheet'
@@ -14,6 +14,7 @@ import { Screen } from '@/components/ios/screen'
 import { EmptyState } from '@/components/shared/empty-state'
 import { LoadingBlock } from '@/components/shared/loading-dots'
 import { useCardInvoices } from '@/hooks/use-card-invoices'
+import { useUrlState } from '@/hooks/use-url-state'
 import { useWallets } from '@/hooks/use-wallets'
 import { invoiceDueDate, invoiceRefDueIn } from '@/lib/invoice'
 import { currentMonth, walletLabel } from '@/lib/utils'
@@ -21,12 +22,17 @@ import { currentMonth, walletLabel } from '@/lib/utils'
 // Cartões: carrossel com os meus cartões e os da família que uso, cada um com a fatura do mês impressa nele.
 // O cartão do centro filtra o resto: as ações dele e as compras da fatura.
 // O que devo e o que tenho a receber de cada pessoa fica em Contas (Repassar e A receber).
+// O cartão escolhido fica no endereço (?cartao=id): ao abrir uma compra e voltar, volta no mesmo cartão.
 export default function CardsPage() {
+  return <Suspense><CardsContent /></Suspense>
+}
+
+function CardsContent() {
   // tela principal: sempre o mês atual, sem seletor de mês
   const month = currentMonth()
   const { mine, owe, loading } = useCardInvoices(month)
   const { wallets: usable } = useWallets()
-  const [index, setIndex] = useState(0)
+  const [chosenId, setChosenId] = useUrlState('cartao', '')
   const [paying, setPaying] = useState<InvoiceRef | null>(null)
   const [checking, setChecking] = useState<InvoiceRef | null>(null)
 
@@ -38,7 +44,7 @@ export default function CardsPage() {
       return { kind: 'shared', wallet: w, debt, dueDate: debt?.dueDate ?? invoiceDueDate(w, invoiceRefDueIn(w, month)) }
     }),
   ]
-  const current = Math.min(index, items.length - 1)
+  const current = Math.max(0, items.findIndex(i => cardItemWallet(i).id === chosenId))
   const selected = items[current]
 
   return (
@@ -53,7 +59,7 @@ export default function CardsPage() {
             <EmptyState variant="block" title="Nenhum cartão de crédito">Cartões ficam em Ajustes &gt; Carteiras</EmptyState>
           ) : (
             <>
-              <CardCarousel count={items.length} value={current} onChange={setIndex}
+              <CardCarousel count={items.length} value={current} onChange={i => setChosenId(cardItemWallet(items[i]).id)}
                 label={i => walletLabel(cardItemWallet(items[i]))}
                 renderItem={i => <CardItemFace item={items[i]} />} />
               <CardItemActions item={selected} onPay={setPaying} onCheck={setChecking} />

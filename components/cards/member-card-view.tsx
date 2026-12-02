@@ -15,6 +15,7 @@ import { openInvoiceRef } from '@/lib/invoice'
 import type { Wallet } from '@/lib/types'
 import { addMonths, capitalize, formatCurrency, formatDate, monthName, todayIso } from '@/lib/utils'
 import { InvoiceNavigator } from './invoice-navigator'
+import { useUrlState } from '@/hooks/use-url-state'
 import { SettlementSheet } from './settlement-sheet'
 import { useConfirmDelete } from '@/components/ios/use-delete-action'
 import { Money } from '@/components/shared/money'
@@ -28,7 +29,7 @@ export function MemberCardView({ wallet }: { wallet: Wallet }) {
   const { categories } = useCategories()
   const openRef = openInvoiceRef({ closingDay: wallet.closingDay, closingDayInclusive: true }, todayIso())
   const nextRef = addMonths(openRef, 1)
-  const [ref, setRef] = useState(openRef)
+  const [ref, setRef] = useUrlState('fatura', openRef)
   const showTransaction = useShowTransaction()
   const [paying, setPaying] = useState(false)
   const settlements = useSettlements(wallet.id)
