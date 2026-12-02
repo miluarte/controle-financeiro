@@ -8,6 +8,7 @@ import { useFamily, useFamilyMembers, useMyDebts, useSharedDebts } from '@/hooks
 import { useSession } from '@/hooks/use-session'
 import { useWallets } from '@/hooks/use-wallets'
 import { familyApi } from '@/lib/api/family'
+import { walletsApi } from '@/lib/api/wallets'
 import { invoiceDueDate, invoiceRefDueIn } from '@/lib/invoice'
 import { nextBusinessDay } from '@/lib/business-days'
 import { todayIso } from '@/lib/utils'
@@ -96,7 +97,11 @@ export function useCardInvoices(month: string) {
   const { family, status } = useFamily()
   const members = useFamilyMembers(!!family && status === 'active')
   const credit = useMemo(() => own.filter(w => w.type === 'credit' && w.active), [own])
-  const ids = credit.map(w => w.id)
+  // "A receber" olha todos os meus cartões de crédito, também os arquivados, como o "Repassar" de quem deve
+  const allCredit = useMemo(() => own.filter(w => w.type === 'credit'), [own])
+  const ids = allCredit.map(w => w.id)
+  // cartões de outras pessoas em que tenho compras, mesmo sem o cartão compartilhado comigo
+  const { data: debtWallets } = useSWR(me ? ['debt-wallets', me] : null, () => walletsApi.debtWallets())
   const { data: rec } = useSWR(me && ids.length ? ['receivables', me, ids.join(',')] : null,
     () => familyApi.receivables(me!, ids))
 
@@ -123,7 +128,7 @@ export function useCardInvoices(month: string) {
     // o que eu devo nos cartões de outras pessoas, por titular, e nos Pix que elas pagaram
     const owe = group([
       ...debts.filter(d => inMonth(d, month)).flatMap((d): Entry[] => {
-        const w = usable.find(x => x.id === d.walletId && x.ownerName)
+        const w = usable.find(x => x.id === d.walletId && x.ownerName) ?? debtWallets?.find(x => x.id === d.walletId)
         if (!w?.ownerId) return []
         return [{ personId: w.ownerId, name: w.ownerName ?? 'Titular', color: colorOf(w.ownerId), inv: { wallet: w, debt: d } }]
       }),
@@ -134,7 +139,7 @@ export function useCardInvoices(month: string) {
     // o que outras pessoas me devem nos meus cartões, por pessoa (acerto confirmado abate da própria fatura)
     const settlements: Settlement[] = rec?.settlements ?? []
     const receive = group([...(rec?.totals ?? []).flatMap((t): Entry[] => {
-      const w = credit.find(x => x.id === t.walletId)
+      const w = allCredit.find(x => x.id === t.walletId)
       if (!w) return []
       const of = settlements.filter(s => s.walletId === t.walletId && s.invoiceRef === t.invoiceRef && s.debtorId === t.assignedTo)
       const settled = of.filter(s => s.status === 'confirmed').reduce((s, x) => s + x.amount, 0)
@@ -155,5 +160,5 @@ export function useCardInvoices(month: string) {
     const toPay = mine.reduce((s, i) => s + (i.paid ? 0 : i.amount - i.paidAmount), 0) + owe.reduce((s, g) => s + g.open, 0)
     const toReceive = receive.reduce((s, g) => s + g.open, 0)
     return { mine, owe, receive, settlements, toPay, toReceive, loading: loadingWallets || loadingInvoices }
-  }, [credit, month, totals, paidInvoices, paidAmounts, debts, shared, me, usable, members, rec, loadingWallets, loadingInvoices])
+  }, [credit, month, totals, paidInvoices, paidAmounts, debts, shared, me, usable, debtWallets, allCredit, members, rec, loadingWallets, loadingInvoices])
 }
