@@ -45,7 +45,7 @@ import { DiscountGroup } from './discount-group'
 import { SenderRows, senderData, senderOf, type Sender } from './sender-field'
 import { PayerRow } from './payer-field'
 import { sharedApi } from '@/lib/api/shared'
-import { itemOwnerOptions, SplitRows, splitDefault, splitMode, splitPeople, splitSummary } from './split-group'
+import { itemOwnerOptions, SplitRows, splitDefault, splitDiscountTo, splitMode, splitPeople, splitSummary, splitTotal } from './split-group'
 import { feedback } from '@/lib/feedback'
 import { useBills } from '@/hooks/use-data'
 import { normPlace } from '@/lib/category-suggest'
@@ -105,22 +105,18 @@ function editSplit(e: EditTarget | null): SplitValue {
   const d = discountOf(e?.tx.sourceData)
   const people = new Set([...(parts ?? []).map(p => p.user_id), ...(d?.to ? [d.to] : [])])
   if (!e || !parts || people.size < 2) return splitDefault()
-  const total = editAmount(e)
+  // por valor, as partes fecham no valor com desconto (o que cada pessoa paga de fato)
+  const total = editAmount(e) - (d?.amount ?? 0)
   const sum = parts.reduce((s, p) => s + Number(p.amount), 0)
   const values: Record<string, number> = {}
-  if (d?.to) {
-    // desconto de uma pessoa só: a parte dela sem desconto é a parte lançada mais o desconto
-    // (quem ficou com parte zero não foi lançado e volta para a divisão)
-    parts.forEach(p => { values[p.user_id] = Number(p.amount) })
-    values[d.to] = (values[d.to] ?? 0) + d.amount
-  } else {
-    let left = total
-    parts.forEach((p, i) => {
-      const v = i === parts.length - 1 ? left : sum ? Math.round(Number(p.amount) * total / sum) : 0
-      values[p.user_id] = v
-      left -= v
-    })
-  }
+  let left = total
+  parts.forEach((p, i) => {
+    const v = i === parts.length - 1 ? left : sum ? Math.round(Number(p.amount) * total / sum) : 0
+    values[p.user_id] = v
+    left -= v
+  })
+  // desconto todo de uma pessoa que ficou com parte zero: ela não foi lançada e volta para a divisão
+  if (d?.to && !(d.to in values)) values[d.to] = 0
   return {
     on: true, mode: 'value',
     selected: Object.keys(values).filter(id => id !== e.me),
@@ -336,20 +332,25 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
   const pixPeople = payLater ? [] : payerPeople
   const sharedPix = pixPeople.length > 1 && (split.on || payerId !== me)
   const pixIds = sharedPix && split.on ? splitPeople(split, pixPeople, me) : [me]
-  // partes calculadas sobre o valor sem desconto e levadas ao valor com desconto (rateio proporcional)
+  // partes calculadas sobre o valor sem desconto e levadas ao valor com desconto (rateio proporcional);
+  // por valor, cada pessoa digita quanto paga e as partes fecham direto no valor com desconto
+  const splitModeNow = splitMode(split, items)
+  const splitBase = splitTotal(splitModeNow, amount, net)
   const grossSplit = splitting
-    ? splitParts({ mode: splitMode(split, items), total: amount, people: splitPeople(split, splitWith, me), items, values: split.values })
+    ? splitParts({ mode: splitModeNow, total: splitBase, people: splitPeople(split, splitWith, me), items, values: split.values })
     : sharedPix
       ? (pixIds.length === 1
         ? { parts: [{ userId: pixIds[0], amount }], error: pixIds[0] === payerId ? 'Escolha quem divide o gasto.' : null }
-        : splitParts({ mode: splitMode(split, items), total: amount, people: pixIds, items, values: split.values }))
+        : splitParts({ mode: splitModeNow, total: splitBase, people: pixIds, items, values: split.values }))
       : null
   // pessoas cuja divisão aparece no grupo (cartão ou Pix)
   const dividing = splitting ? splitWith : sharedPix && split.on ? pixPeople : []
   const dividingIds = splitting ? splitPeople(split, splitWith, me) : sharedPix && split.on ? pixIds : []
   const personName = (id: string) => (id === me ? 'Você' : dividing.find(p => p.userId === id)?.name ?? 'Pessoa')
   // compra dividida: o desconto pode sair inteiro da parte de uma pessoa
-  const discountTo = discountOn && discount.to && dividingIds.length > 1 && dividingIds.includes(discount.to) ? discount.to : null
+  // (por valor, não: o valor de cada pessoa já é o que ela paga)
+  const discountTo = discountOn && discount.to && dividingIds.length > 1 && dividingIds.includes(discount.to)
+    ? splitDiscountTo(splitModeNow, discount.to) : null
   const discountSd = discountOn ? (d => (d ? { discount: d } : {}))(discountData(discount, grossTotal, discountTo)) : {}
   const splitParts_ = grossSplit && discountParts(grossSplit.parts, net, discountTo)
   // gasto dividido com o desconto todo numa pessoa: se só quem pagou fica com parte, não há o que dividir
@@ -767,7 +768,7 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
             </ListGroup>
 
             {canDiscount && <DiscountGroup value={discount} onChange={setDiscount} gross={grossTotal}
-              people={dividingIds.map(id => ({ value: id, label: personName(id) }))} error={discountOnlyPayer} />}
+              people={splitModeNow === 'value' ? [] : dividingIds.map(id => ({ value: id, label: personName(id) }))} error={discountOnlyPayer} />}
 
             {mode === 'income' && !pending && !edit && (!bill || repeat.on) && (
               <RepeatGroup value={repeat} onChange={setRepeat} start={bill ? bill.startMonth.slice(0, 7) : date.slice(0, 7)}
@@ -821,10 +822,10 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
                     purchaseDate={date} amount={net} />
                 )}
                 {mode === 'expense' && !bill && splitWith.length > 1 && (
-                  <SplitRows value={split} onChange={setSplit} people={splitWith} me={me} items={items} total={amount} />
+                  <SplitRows value={split} onChange={setSplit} people={splitWith} me={me} items={items} total={amount} net={net} />
                 )}
                 {pixPeople.length > 1 && (
-                  <SplitRows value={split} onChange={setSplit} people={pixPeople} me={me} items={items} total={amount}
+                  <SplitRows value={split} onChange={setSplit} people={pixPeople} me={me} items={items} total={amount} net={net}
                     meOptional={payerId !== me} />
                 )}
               </ListGroup>
