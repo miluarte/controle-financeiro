@@ -27,6 +27,8 @@ export interface TransactionFilterValue {
 
 export const NO_FILTER: TransactionFilterValue = { types: [], categoryIds: [], walletIds: [] }
 
+export const hasFilter = (f: TransactionFilterValue) => f.types.length + f.categoryIds.length + f.walletIds.length > 0
+
 // o lançamento passa pelos filtros escolhidos (filtro vazio = tudo); categoria compara pela principal (`rootOf`)
 export function matchesFilters(t: Transaction, f: TransactionFilterValue, rootOf: (id: string) => string = id => id) {
   if (f.types.length && !TYPE_FILTERS.some(o => f.types.includes(o.id) && (o.types as readonly string[]).includes(t.type))) return false
