@@ -518,6 +518,12 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
       return et.id
     }
     if (et.prepaidBy) throw new Error('Desfaça a antecipação antes de mudar valor, parcelas ou divisão.')
+    // registrar de novo e excluir a antiga só vale para o titular do cartão ou para quem lançou a compra
+    // (o banco não deixa os outros criarem nem excluírem, e a compra ficaria duplicada)
+    const card = et.walletId ? wallets.find(w => w.id === et.walletId) : null
+    if (et.walletId && (!card || (card.ownerId !== me && et.createdBy !== me))) {
+      throw new Error('Só o titular do cartão muda valor, parcelas ou divisão desta compra.')
+    }
     const created = await createNew(placeValue)
     if (et.sharedPaymentId) await sharedApi.remove(et.sharedPaymentId)
     else await transactionsApi.removePurchase(et.id)

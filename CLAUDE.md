@@ -210,7 +210,7 @@ Folhas e menus: `--glass-surface-strong` = zinc-50 a 94% (claro); fundo escureci
 
 Removidos (2026-11-16): tabelas `app_news`, `news_reads` e `feedback`; contas de teste (`@example.com`) e os dados delas.
 
-Decisões (2026-11-16): Open Finance não será feito (atraso de um dia atrapalha o registro). ATR-6 já é garantido no banco (`private.transactions_before_write`: depois do fechamento, só o titular altera ou exclui).
+Decisões (2026-11-16): Open Finance não será feito (atraso de um dia atrapalha o registro). ATR-6 já é garantido no banco (`private.transactions_before_write`: depois do fechamento, só o titular altera ou exclui; desde 2026-12-02, quem tem a compra ainda muda local, categoria e itens, via `update_purchase_info`, que roda como definer e confere titular, quem lançou ou quem tem parte). Na edição, mudar valor, parcelas ou divisão (registrar de novo e excluir a antiga) só vale para o titular do cartão ou quem lançou a compra.
 
 Pendente (spec, seção 8):
 - Backup periódico.
