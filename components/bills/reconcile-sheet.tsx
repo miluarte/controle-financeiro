@@ -55,9 +55,9 @@ export function Reconcile({ wallet, invoiceRef, dueDate, initialFile }: {
   const [items, setItems] = useState<StatementItem[]>([])
   // juros do rotativo lidos da fatura e guardados no cartão (para a estimativa de atraso)
   const [rateSaved, setRateSaved] = useState<number | null>(null)
-  // cartão compartilhado: de quem é cada compra que falta (padrão: você)
-  const shared = wallet.shareScope !== 'none'
+  // de quem é cada compra que falta (padrão: você), em todo cartão quando há família
   const { me, people, nameOf } = useCardPeople()
+  const shared = people.length > 1
   const [owners, setOwners] = useState<Record<string, string>>({})
   const keyOf = (i: StatementItem) => `${i.date}|${i.amount}|${i.description}|${i.installmentN ?? ''}`
   const peopleOptions = people.map(p => ({ value: p.userId, label: p.userId === me ? 'Você' : p.name }))

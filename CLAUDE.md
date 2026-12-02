@@ -200,7 +200,7 @@ Compra sem cartão definido (2026-11-20): no Novo gasto, "Não lembro o cartão"
 
 Pessoa sem o app (2026-11-16): em Ajustes > Família, "Pessoa sem o app" (`GuestForm`, RPC `add_family_guest`) cria um usuário convidado (e-mail interno `convidado-…@sem-app.troco`, senha aleatória, `profiles.is_guest`) e membro ativo da família; recebe compras como qualquer membro. No cartão do titular, cada pessoa da divisão tem "PDF" (`lib/person-statement-pdf.ts`, jsPDF 3.0.1): fatura só dela (compras, parcelas, itens, total, vencimento), compartilhada pelo menu do iPhone ou baixada.
 
-De quem é a compra no registro (2026-11-16): no Novo gasto em cartão de crédito próprio compartilhado (`share_scope` family, ou selected com a pessoa em `wallet_shares`), "De quem é a compra" (`PurchaseOwnerField`, `useCardAccess`); depois de criar, chama `assign_purchase` (na parcelada, com a primeira parcela, via `transactionsApi.idsOfGroup`). A compra aparece para o titular e para a pessoa.
+De quem é a compra no registro (2026-11-16): no Novo gasto e na edição em qualquer cartão de crédito próprio, "De quem é a compra" e "Dividir compra" com qualquer pessoa ativa da família (2026-12-02: "Compartilhar" só decide quem vê o cartão e lança nele; no banco, `private.can_hold_purchase`; a fatura do titular mostra "de Você"/"de Nome" em toda compra), "De quem é a compra" (`PurchaseOwnerField`, `useCardAccess`); depois de criar, chama `assign_purchase` (na parcelada, com a primeira parcela, via `transactionsApi.idsOfGroup`). A compra aparece para o titular e para a pessoa.
 
 Juros do rotativo pelo PDF: `parseStatement` lê "Juros do rotativo X% a.m." (`revolvingRate`) e a `Reconcile` grava em `wallets.revolving_rate` quando muda, mostrando "Salvo no cartão".
 
