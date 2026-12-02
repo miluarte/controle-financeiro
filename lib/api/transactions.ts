@@ -118,7 +118,8 @@ export const transactionsApi = {
     const rows = unwrap(
       await supabase.from('transactions').select('*')
         .eq('wallet_id', walletId).eq('invoice_ref', invoiceRef).eq('type', 'expense').eq('status', 'confirmed')
-        .order('date', { ascending: false }),
+        // fatura em ordem cronológica: da compra mais antiga para a mais recente
+        .order('date', { ascending: true }).order('created_at', { ascending: true }),
     )
     return rows.map(toTransaction)
   },
