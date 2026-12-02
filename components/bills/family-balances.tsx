@@ -18,12 +18,12 @@ export function FamilyBalances({ month }: { month: string }) {
     <div className="space-y-5">
       {owe.length > 0 && (
         <ListGroup variant="plain" header={<>Repassar · <Money size="inherit" tone="inherit" cents={owe.reduce((s, g) => s + g.open, 0)} /></>}>
-          {owe.map(g => <PersonRow key={g.id} group={g} kind="owe" onClick={() => open(g.id)} />)}
+          {owe.map(g => <PersonRow key={g.id} group={g} kind="owe" month={month} onClick={() => open(g.id)} />)}
         </ListGroup>
       )}
       {receive.length > 0 && (
         <ListGroup variant="plain" header={<>A receber · <Money size="inherit" tone="inherit" cents={toReceive} /></>}>
-          {receive.map(g => <PersonRow key={g.id} group={g} kind="receive" onClick={() => open(g.id)} />)}
+          {receive.map(g => <PersonRow key={g.id} group={g} kind="receive" month={month} onClick={() => open(g.id)} />)}
         </ListGroup>
       )}
     </div>
