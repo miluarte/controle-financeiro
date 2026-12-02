@@ -57,7 +57,7 @@ export const transactionsApi = {
     for (let from = 0; ; from += 1000) {
       const rows = unwrap(
         await supabase.from('transactions').select('*').eq('assigned_to', userId).eq('status', 'confirmed')
-          .order('date').range(from, from + 999),
+          .order('date').order('id').range(from, from + 999),
       )
       all.push(...rows.map(toTransaction))
       if (rows.length < 1000) break

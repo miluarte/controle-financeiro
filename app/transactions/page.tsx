@@ -19,7 +19,7 @@ import { useAllMyTransactions } from '@/hooks/use-data'
 import { useSession } from '@/hooks/use-session'
 import { useWallets } from '@/hooks/use-wallets'
 import { LoadingBlock } from '@/components/shared/loading-dots'
-import { matchesFilters, NO_FILTER, TransactionFilters } from '@/components/transactions/transaction-filters'
+import { hasFilter, matchesFilters, NO_FILTER, TransactionFilters } from '@/components/transactions/transaction-filters'
 import { senderOf } from '@/components/transactions/sender-field'
 import { currentMonth, walletLabel } from '@/lib/utils'
 import { matchesQuery } from '@/lib/search'
@@ -37,23 +37,27 @@ function TransactionsContent() {
   const { transactions: monthList, loading: monthLoading } = useMonthTransactions(month)
   const { categories } = useCategories()
   const { wallets } = useWallets()
-  const [query, setQuery] = useState('')
-  // com texto na busca, procura em todos os lançamentos (todos os meses); sem texto, só no mês escolhido
-  const searching = query.trim().length > 0
-  const { session } = useSession()
-  const all = useAllMyTransactions(searching ? session?.user.id : undefined)
-  const allSorted = useMemo(
-    () => [...all.transactions].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt ?? '').localeCompare(a.createdAt ?? '')),
-    [all.transactions],
-  )
-  const transactions = searching ? allSorted : monthList
-  const loading = searching ? all.loading : monthLoading
   // ?pagamento=id,id (aba Cartões) e ?categoria=id (Análise > Por categoria, "Ver detalhes") já abrem filtrados
   const [extra, setExtra] = useState(() => ({
     ...NO_FILTER,
     walletIds: params.get('pagamento')?.split(',').filter(Boolean) ?? [],
     categoryIds: params.get('categoria')?.split(',').filter(Boolean) ?? [],
   }))
+  const [initialFilter] = useState(extra)
+  const [query, setQuery] = useState('')
+  // com texto na busca ou com um filtro escolhido na tela, procura em todos os lançamentos (todos os meses);
+  // sem isso, só no mês. O filtro que veio pronto do link continua no mês até a pessoa mudar.
+  const searching = query.trim().length > 0
+  const filtering = extra !== initialFilter && hasFilter(extra)
+  const allMonths = searching || filtering
+  const { session } = useSession()
+  const all = useAllMyTransactions(allMonths ? session?.user.id : undefined)
+  const allSorted = useMemo(
+    () => [...all.transactions].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt ?? '').localeCompare(a.createdAt ?? '')),
+    [all.transactions],
+  )
+  const transactions = allMonths ? allSorted : monthList
+  const loading = allMonths ? all.loading : monthLoading
   const showTransaction = useShowTransaction()
   const [showDuplicates, setShowDuplicates] = useState(false)
   const duplicates = useMemo(() => findDuplicates(monthList), [monthList])
@@ -76,7 +80,7 @@ function TransactionsContent() {
       <LargeTitleHeader title="Transações" />
       <div className="space-y-5 px-4 pt-2">
         <SearchField autoFocus={params.get('busca') === '1'} placeholder="Buscar local, item, categoria" value={query} onChange={e => setQuery(e.target.value)} />
-        {searching && <Note align="start" className="-mt-3">Em todos os meses</Note>}
+        {allMonths && <Note align="start" className="-mt-3">Em todos os meses</Note>}
         <TransactionFilters value={extra} onChange={setExtra} categories={categories} wallets={wallets} />
         {duplicates.length > 0 && (
           <ListGroup variant="filled">
@@ -89,7 +93,7 @@ function TransactionsContent() {
           <LoadingBlock />
         ) : (
           <TransactionDayList transactions={visible} onSelect={showTransaction}
-            emptyText={searching ? 'Nada encontrado em nenhum mês' : undefined} />
+            emptyText={allMonths ? 'Nada encontrado em nenhum mês' : undefined} />
         )}
       </div>
       <DuplicatesSheet open={showDuplicates} pairs={duplicates} onOpenChange={setShowDuplicates} />
