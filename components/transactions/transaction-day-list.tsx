@@ -19,15 +19,21 @@ interface TransactionDayListProps {
   onSelect?: (t: Transaction) => void
   // compra parcelada com o valor cheio e "em Nx" (Início e Transações); false mostra a parcela (faturas)
   fullPurchase?: boolean
+  // texto extra no subtítulo de cada linha (ex.: "de Ana" na fatura do titular)
+  note?: (t: Transaction) => string | undefined
+  // linha sem lixeira ao deslizar (ex.: compra dividida somada numa linha só)
+  canDelete?: (t: Transaction) => boolean
 }
 
-// TRA-1: lista por dia, direto no fundo da tela (sem card), no Início e em Transações.
+// TRA-1: lista por dia, direto no fundo da tela (sem card), no Início, em Transações e nas faturas.
 export function TransactionDayList({
   transactions,
   emptyTitle = 'Nenhuma transação',
   emptyText = 'Nenhum gasto registrado neste mês',
   onSelect,
   fullPurchase = true,
+  note,
+  canDelete,
 }: TransactionDayListProps) {
   const { categories } = useCategories()
   const { wallets } = useWallets()
@@ -64,7 +70,8 @@ export function TransactionDayList({
               category={t.categoryId ? catById.get(t.categoryId) : undefined}
               wallet={t.walletId ? walletById.get(t.walletId) : undefined}
               onClick={onSelect ? () => onSelect(t) : undefined}
-              onDelete={() => del.ask(t)}
+              onDelete={!canDelete || canDelete(t) ? () => del.ask(t) : undefined}
+              note={note?.(t)}
               swipeExtra={pin.extra(t)}
               pinned={pin.pinned(t)}
               purchaseTotal={fullPurchase ? totalOf(t) : undefined}
