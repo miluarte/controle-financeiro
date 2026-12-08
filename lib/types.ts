@@ -78,6 +78,8 @@ export interface Transaction {
   sourceData: Record<string, unknown> | null
   // pagamento antecipado desta compra (antes da fatura)
   prepaidBy: string | null
+  // parcela de antes do cadastro da compra (compra registrada no meio): já quitada, fica fora do que se deve
+  settledBefore?: boolean
   // titular do cartão quando a compra ainda não tem cartão definido (pendente)
   holderId: string | null
   // Pix dividido: quem pagou (o dinheiro saiu dela) e o Pix a que esta parte pertence

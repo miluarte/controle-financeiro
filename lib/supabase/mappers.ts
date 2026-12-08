@@ -81,6 +81,7 @@ export function toTransaction(r: Row): Transaction {
     receiptPath: r.receipt_path ?? null,
     sourceData: r.source_data ?? null,
     prepaidBy: r.prepaid_by ?? null,
+    settledBefore: !!r.settled_before,
     holderId: r.holder_id ?? null,
     paidBy: r.paid_by ?? null,
     sharedPaymentId: r.shared_payment_id ?? null,

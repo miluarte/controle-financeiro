@@ -62,6 +62,7 @@ export function TransactionDetail({ transaction: t, info, wallet, category, onIn
     t.sharedPaymentId && 'Gasto dividido',
     t.billId && (t.type === 'income' ? 'Receita fixa' : 'Gasto fixo'),
     t.prepaidBy && 'Antecipada',
+    t.settledBefore && 'Quitada',
   ].filter((tag): tag is string => !!tag)
 
   return (
