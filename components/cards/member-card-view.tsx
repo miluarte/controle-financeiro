@@ -6,8 +6,8 @@ import useSWR from 'swr'
 import { ListGroup } from '@/components/ios/list-group'
 import { ListRow } from '@/components/ios/list-row'
 import { useShowTransaction } from '@/components/transactions/use-show-transaction'
-import { TransactionItem } from '@/components/transactions/transaction-item'
-import { useCategories } from '@/hooks/use-categories'
+import { TransactionDayList } from '@/components/transactions/transaction-day-list'
+import { SectionHeader } from '@/components/ios/section-header'
 import { useMyDebts, useSettlements } from '@/hooks/use-family'
 import { familyApi } from '@/lib/api/family'
 import { transactionsApi } from '@/lib/api/transactions'
@@ -19,14 +19,11 @@ import { useUrlState } from '@/hooks/use-url-state'
 import { SettlementSheet } from './settlement-sheet'
 import { useConfirmDelete } from '@/components/ios/use-delete-action'
 import { Money } from '@/components/shared/money'
-import { EmptyState } from '@/components/shared/empty-state'
 import { Panel } from '@/components/ios/panel'
-import { displayCategoryMap } from '@/lib/categories'
 
 // VIS-1 e VIS-2: visão do membro. Só as próprias compras e quanto deve ao titular.
 export function MemberCardView({ wallet }: { wallet: Wallet }) {
   const debts = useMyDebts().filter(d => d.walletId === wallet.id)
-  const { categories } = useCategories()
   const openRef = openInvoiceRef({ closingDay: wallet.closingDay, closingDayInclusive: true }, todayIso())
   const nextRef = addMonths(openRef, 1)
   const [ref, setRef] = useUrlState('fatura', openRef)
@@ -39,7 +36,6 @@ export function MemberCardView({ wallet }: { wallet: Wallet }) {
   // faturas com saldo, das mais antigas para as mais novas (fechadas primeiro)
   const payable = debts.filter(d => d.open > 0 && d.reported === 0 && d.invoiceRef.slice(0, 7) <= nextRef)
   const { data: purchases } = useSWR(['invoice-tx', wallet.id, ref], () => transactionsApi.getByInvoice(wallet.id, `${ref}-01`))
-  const catById = displayCategoryMap(categories)
   const owner = wallet.ownerName ?? 'titular'
 
   const at = (r: string) => debts.find(d => d.invoiceRef.slice(0, 7) === r)
@@ -87,14 +83,11 @@ export function MemberCardView({ wallet }: { wallet: Wallet }) {
 
       <InvoiceNavigator value={ref} onChange={setRef} caption={`Suas compras · ${formatCurrency(list.reduce((s, t) => s + t.amount, 0))}`} />
 
-      <ListGroup header="Suas compras">
-        {list.length === 0 && <EmptyState>Nenhuma compra sua nesta fatura.</EmptyState>}
-        {list.map(t => (
-          <TransactionItem key={t.id} transaction={t}
-            category={t.categoryId ? catById.get(t.categoryId) : undefined}
-            onClick={() => showTransaction(t)} />
-        ))}
-      </ListGroup>
+      <section className="space-y-3">
+        <SectionHeader title="Suas compras" />
+        <TransactionDayList transactions={list} onSelect={showTransaction} fullPurchase={false}
+          emptyText="Nenhuma compra sua nesta fatura" />
+      </section>
       {confirmed.length > 0 && (
         <ListGroup header="Acertos confirmados">
           {confirmed.map(st => (

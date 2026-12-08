@@ -9,8 +9,8 @@ import { ReconcileSheet } from '@/components/bills/reconcile-sheet'
 import { MemberAvatar } from '@/components/family/member-avatar'
 import { ProgressBar, toneFor } from '@/components/shared/progress-bar'
 import { useShowTransaction } from '@/components/transactions/use-show-transaction'
-import { TransactionItem } from '@/components/transactions/transaction-item'
-import { useCategories } from '@/hooks/use-categories'
+import { TransactionDayList } from '@/components/transactions/transaction-day-list'
+import { SectionHeader } from '@/components/ios/section-header'
 import { useInvoices } from '@/hooks/use-data'
 import { useFamily, useFamilyMembers, useSettlements } from '@/hooks/use-family'
 import { useProfile } from '@/hooks/use-profile'
@@ -26,11 +26,8 @@ import { InvoiceNavigator } from './invoice-navigator'
 import { useUrlState } from '@/hooks/use-url-state'
 import { ShareCardGroup } from './share-card-group'
 import { personStatementPdf, shareOrDownload } from '@/lib/person-statement-pdf'
-import { useTransactionDelete } from '@/components/transactions/use-transaction-delete'
 import { Money } from '@/components/shared/money'
-import { EmptyState } from '@/components/shared/empty-state'
 import { Panel } from '@/components/ios/panel'
-import { displayCategoryMap } from '@/lib/categories'
 
 // CAR-5 e VIS-3: visão do titular. Fatura total, fatia de cada pessoa, limite, compras e compartilhamento.
 // A fatura escolhida fica no endereço (?fatura=AAAA-MM): abre nela e volta nela depois de abrir uma compra.
@@ -40,14 +37,12 @@ export function OwnerCardView({ wallet }: { wallet: OwnWallet }) {
   const { family, status } = useFamily()
   const inFamily = !!family && status === 'active'
   const members = useFamilyMembers(inFamily)
-  const { categories } = useCategories()
   const today = todayIso()
   const openRef = openInvoiceRef(wallet, today)
   const [ref, setRef] = useUrlState('fatura', openRef)
   const [paying, setPaying] = useState<InvoiceRef | null>(null)
   const [checking, setChecking] = useState(false)
   const showTransaction = useShowTransaction()
-  const delTx = useTransactionDelete()
   const [confirming, setConfirming] = useState<Settlement | null>(null)
   const settlements = useSettlements(wallet.id)
   const { totals, paid, paidAmounts } = useInvoices(today.slice(0, 7))
@@ -70,6 +65,8 @@ export function OwnerCardView({ wallet }: { wallet: OwnWallet }) {
     }
     return [...groups].map(([key, parts]) => ({ main: parts.find(p => p.id === key) ?? parts[0], parts }))
   }, [purchases])
+  const rowList = rows.map(({ main, parts }) => parts.length > 1 ? { ...main, amount: parts.reduce((s, p) => s + p.amount, 0) } : main)
+  const partsOf = new Map(rows.map(r => [r.main.id, r.parts]))
   const total = list.reduce((s, t) => s + t.amount, 0)
   const byPerson = new Map<string, number>()
   for (const t of list) byPerson.set(t.owner, (byPerson.get(t.owner) ?? 0) + t.amount)
@@ -84,7 +81,6 @@ export function OwnerCardView({ wallet }: { wallet: OwnWallet }) {
   // limite usado: tudo o que falta pagar no cartão, de todas as pessoas (fatura fechada e não paga,
   // aberta e parcelas futuras), calculado no banco pela view card_limit_used
   const { data: used = 0 } = useSWR(wallet.spendingLimit ? ['limit-used', wallet.id] : null, () => invoicesApi.limitUsed(wallet.id))
-  const catById = displayCategoryMap(categories)
   const due = invoiceDueDate(wallet, ref)
 
   // fatura só da pessoa (ex.: quem não tem o app) para ela conferir e pagar
@@ -100,7 +96,6 @@ export function OwnerCardView({ wallet }: { wallet: OwnWallet }) {
 
   return (
     <div className="space-y-7">
-      {delTx.sheet}
       <InvoiceNavigator value={ref} onChange={setRef}
         caption={`${paidAt ? `Paga em ${formatDate(paidAt)}` : closed ? 'Fechada' : ref === openRef ? 'Aberta' : 'Futura'} · vence ${formatDate(due)}`} />
 
@@ -172,21 +167,16 @@ export function OwnerCardView({ wallet }: { wallet: OwnWallet }) {
         </Panel>
       ) : null}
 
-      <ListGroup header="Compras">
-        {list.length === 0 && <EmptyState>Nenhuma compra nesta fatura.</EmptyState>}
-        {rows.map(({ main, parts }) => parts.length > 1 ? (
-          <TransactionItem key={main.id} transaction={{ ...main, amount: parts.reduce((s, p) => s + p.amount, 0) }}
-            category={main.categoryId ? catById.get(main.categoryId) : undefined}
-            note={parts.map(p => nameOf(p.owner)).join(', ')}
-            onClick={() => showTransaction(main)} />
-        ) : (
-          <TransactionItem key={main.id} transaction={main}
-            category={main.categoryId ? catById.get(main.categoryId) : undefined}
-            note={`de ${nameOf(main.owner)}`}
-            onClick={() => showTransaction(main)}
-            onDelete={() => delTx.ask(main)} />
-        ))}
-      </ListGroup>
+      <section className="space-y-3">
+        <SectionHeader title="Compras" />
+        <TransactionDayList transactions={rowList} onSelect={showTransaction} fullPurchase={false}
+          emptyText="Nenhuma compra nesta fatura"
+          note={t => {
+            const parts = partsOf.get(t.id) ?? [t]
+            return parts.length > 1 ? parts.map(p => nameOf(p.owner)).join(', ') : `de ${nameOf(t.owner)}`
+          }}
+          canDelete={t => (partsOf.get(t.id)?.length ?? 1) === 1} />
+      </section>
 
       {inFamily && <ShareCardGroup wallet={wallet} scope={wallet.shareScope} members={members.filter(m => m.userId !== me && m.status === 'active')} />}
 
