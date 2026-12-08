@@ -35,6 +35,8 @@ export function PrepayGroup({ t, onDone }: { t: Transaction; onDone: () => void 
     finally { setBusy(false) }
   }
 
+  if (t.settledBefore) return null
+
   if (t.prepaidBy) {
     return (
       <ListGroup header="Antecipada" footer={error ?? undefined}>

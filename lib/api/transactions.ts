@@ -254,7 +254,7 @@ export const transactionsApi = {
   },
 
   idsOfGroup: async (groupId: string) =>
-    unwrap(await supabase.from('transactions').select('id').eq('installment_group_id', groupId).order('installment_n')).map(r => r.id as string),
+    unwrap(await supabase.from('transactions').select('id').eq('installment_group_id', groupId).eq('settled_before', false).order('installment_n')).map(r => r.id as string),
 
   remove: async (id: string) => {
     unwrap(await supabase.from('transactions').delete().eq('id', id))
