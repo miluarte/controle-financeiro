@@ -5,7 +5,7 @@ import { toInvoiceTotal } from '../supabase/mappers'
 export const toSettlement = (r: Record<string, any>): Settlement => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
   id: r.id, walletId: r.wallet_id, debtorId: r.debtor_id, holderId: r.holder_id,
   invoiceRef: r.invoice_ref ?? null, sharedPaymentId: r.shared_payment_id ?? null, amount: Number(r.amount), status: r.status,
-  reportedAt: r.reported_at, confirmedAt: r.confirmed_at, paidOn: r.paid_on ?? null,
+  reportedAt: r.reported_at, confirmedAt: r.confirmed_at, paidOn: r.paid_on ?? null, batchId: r.batch_id ?? null,
 })
 
 // 5.7: família e cartões compartilhados. Escritas sensíveis passam pelas RPCs do banco.
@@ -112,6 +112,15 @@ export const familyApi = {
       p_wallet: walletId, p_invoice_ref: invoiceRef, p_amount: amount, p_from_wallet: fromWalletId, p_date: date,
     }))
   },
+  // acerto do total com uma pessoa: um pagamento só para várias faturas e gastos divididos
+  reportPersonSettlement: async (holderId: string, items: object[], fromWalletId: string, date: string) => {
+    unwrap(await supabase.rpc('report_person_settlement', {
+      p_holder: holderId, p_items: items, p_from_wallet: fromWalletId, p_date: date,
+    }))
+  },
+  // acertos do mesmo pagamento (lote)
+  batch: async (batchId: string): Promise<Settlement[]> =>
+    unwrap(await supabase.from('settlements').select('*').eq('batch_id', batchId)).map(toSettlement),
   confirmSettlement: async (id: string, toWalletId: string) => {
     unwrap(await supabase.rpc('confirm_settlement', { p_settlement: id, p_to_wallet: toWalletId }))
   },

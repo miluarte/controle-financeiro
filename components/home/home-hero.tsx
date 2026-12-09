@@ -2,10 +2,9 @@
 
 import { useEffect } from 'react'
 import Link from 'next/link'
-import { MagnifierLinearIcon } from '@solar-icons/react'
-import { heroButtonVariants } from './hero-button'
 import { HideValuesButton } from './hide-values-button'
 import { MemberAvatar } from '@/components/family/member-avatar'
+import { SearchButton } from '@/components/shared/search-button'
 import { NotificationsButton } from '@/components/layout/notifications-button'
 import { useProfile } from '@/hooks/use-profile'
 import { greeting } from '@/lib/utils'
@@ -31,9 +30,7 @@ export function HomeHero({ children }: { children: React.ReactNode }) {
             <p className="truncate text-subheadline">{greeting()},</p>
             <h1 className="truncate text-title2 font-bold">{name}</h1>
           </div>
-          <Link href="/transactions?busca=1" aria-label="Buscar" className={heroButtonVariants()}>
-            <MagnifierLinearIcon />
-          </Link>
+          <SearchButton />
           <HideValuesButton />
           <NotificationsButton tone="hero" />
         </header>

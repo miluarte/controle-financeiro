@@ -285,6 +285,8 @@ export interface Settlement {
   confirmedAt: string | null
   // dia em que o membro pagou a titular
   paidOn: string | null
+  // acerto do total com a pessoa: os acertos do mesmo pagamento (confirmar ou cancelar vale para todos)
+  batchId: string | null
 }
 
 // Pix dividido: o que uma pessoa (debtorId) deve a quem pagou (payerId) num Pix.
