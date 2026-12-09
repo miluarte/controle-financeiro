@@ -40,14 +40,20 @@ export interface PersonGroup {
   overdue: boolean
 }
 
+// Quais faturas e Pix entram: 'upTo' = do mês escolhido e os de antes ainda com saldo (Repassar e A receber);
+// 'all' = todos, de qualquer mês, pagos ou não (exportar a fatura de uma pessoa e escolher a referência).
+export type DebtScope = 'upTo' | 'all'
+
 // vence no mês escolhido, ou venceu antes e ainda tem saldo
-const inMonth = (d: CardDebt, month: string) => {
+const inMonth = (d: CardDebt, month: string, scope: DebtScope = 'upTo') => {
+  if (scope === 'all') return true
   const due = d.dueDate.slice(0, 7)
   return due === month || (due < month && d.open > 0)
 }
 
 // Pix do mês escolhido, ou de antes e ainda com saldo
-const pixInMonth = (d: SharedDebt, month: string) => {
+const pixInMonth = (d: SharedDebt, month: string, scope: DebtScope = 'upTo') => {
+  if (scope === 'all') return true
   const m = d.date.slice(0, 7)
   return m === month || (m < month && d.open > 0)
 }
@@ -86,7 +92,7 @@ function group(list: Entry[], srcOf: (id: string) => string | null, month: strin
 }
 
 // Faturas do mês para a aba Cartões: as dos meus cartões (por cartão) e as dos cartões compartilhados (por pessoa).
-export function useCardInvoices(month: string) {
+export function useCardInvoices(month: string, scope: DebtScope = 'upTo') {
   const { session } = useSession()
   const me = session?.user.id
   const { wallets: own, loading: loadingWallets } = useOwnWallets()
@@ -127,12 +133,12 @@ export function useCardInvoices(month: string) {
 
     // o que eu devo nos cartões de outras pessoas, por titular, e nos Pix que elas pagaram
     const owe = group([
-      ...debts.filter(d => inMonth(d, month)).flatMap((d): Entry[] => {
+      ...debts.filter(d => inMonth(d, month, scope)).flatMap((d): Entry[] => {
         const w = usable.find(x => x.id === d.walletId && x.ownerName) ?? debtWallets?.find(x => x.id === d.walletId)
         if (!w?.ownerId) return []
         return [{ personId: w.ownerId, name: w.ownerName ?? 'Titular', color: colorOf(w.ownerId), inv: { wallet: w, debt: d } }]
       }),
-      ...shared.filter(d => d.debtorId === me && d.payerId !== me && pixInMonth(d, month))
+      ...shared.filter(d => d.debtorId === me && d.payerId !== me && pixInMonth(d, month, scope))
         .map((d): Entry => ({ personId: d.payerId, name: nameOf(d.payerId), color: colorOf(d.payerId), pix: d })),
     ], srcOf, month)
 
@@ -149,16 +155,16 @@ export function useCardInvoices(month: string) {
         total: t.total, settled, open: Math.max(t.total - settled, 0),
         reported: reportedList.reduce((s, x) => s + x.amount, 0), reportedPaidOn: reportedList[0]?.paidOn ?? null,
       }
-      if (debt.total <= 0 || !inMonth(debt, month)) return []
+      if (debt.total <= 0 || !inMonth(debt, month, scope)) return []
       return [{ personId: t.assignedTo, name: nameOf(t.assignedTo), color: colorOf(t.assignedTo), inv: { wallet: w, debt } }]
     }),
     // Pix que eu paguei e outras pessoas me devem
-    ...shared.filter(d => d.payerId === me && d.debtorId !== me && pixInMonth(d, month))
+    ...shared.filter(d => d.payerId === me && d.debtorId !== me && pixInMonth(d, month, scope))
       .map((d): Entry => ({ personId: d.debtorId, name: nameOf(d.debtorId), color: colorOf(d.debtorId), pix: d })),
     ], srcOf, month)
 
     const toPay = mine.reduce((s, i) => s + (i.paid ? 0 : i.amount - i.paidAmount), 0) + owe.reduce((s, g) => s + g.open, 0)
     const toReceive = receive.reduce((s, g) => s + g.open, 0)
     return { mine, owe, receive, settlements, toPay, toReceive, loading: loadingWallets || loadingInvoices }
-  }, [credit, month, totals, paidInvoices, paidAmounts, debts, shared, me, usable, debtWallets, allCredit, members, rec, loadingWallets, loadingInvoices])
+  }, [credit, month, totals, paidInvoices, paidAmounts, debts, shared, me, usable, debtWallets, allCredit, members, rec, scope, loadingWallets, loadingInvoices])
 }

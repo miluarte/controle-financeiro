@@ -125,8 +125,7 @@ export default function PersonCardsPage() {
         )}
       </div>
       <SharedInvoiceSheet invoice={openShared} onClose={() => setOpenShared(null)} />
-      <PersonGeneralSheet open={general} onOpenChange={setGeneral} personId={id} name={name} month={month}
-        owe={toOwe} receive={toReceive} />
+      <PersonGeneralSheet open={general} onOpenChange={setGeneral} personId={id} name={name} month={month} />
       <SharedPixSheet debt={openPix} onClose={() => setOpenPix(null)} />
       <ConfirmSettlementSheet settlement={confirming} debtorName={name} onClose={() => setConfirming(null)} />
     </>
