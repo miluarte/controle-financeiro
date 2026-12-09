@@ -88,6 +88,15 @@ export const familyApi = {
     return rows.map(toSettlement)
   },
 
+  // Acertos entre mim e uma pessoa, nos dois sentidos (o RLS já mostra só os meus), mais antigos primeiro.
+  settlementsWith: async (personId: string): Promise<Settlement[]> => {
+    const rows = unwrap(await supabase.from('settlements').select('*')
+      .or(`debtor_id.eq.${personId},holder_id.eq.${personId}`)
+      .in('status', ['reported', 'confirmed'])
+      .order('created_at', { ascending: true }))
+    return rows.map(toSettlement)
+  },
+
   // O que outras pessoas devem nos meus cartões: totais por fatura e pessoa e os acertos em que sou titular.
   receivables: async (me: string, walletIds: string[]): Promise<{ totals: InvoiceTotal[]; settlements: Settlement[] }> => {
     if (walletIds.length === 0) return { totals: [], settlements: [] }

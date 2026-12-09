@@ -78,22 +78,55 @@ export async function personStatementPdf(s: PersonStatement): Promise<Blob> {
   return doc.output('blob')
 }
 
-// Fatura geral entre duas pessoas: todas as faturas de cartão do mês (de todos os cartões) e os gastos
-// divididos, em blocos. Cada bloco diz quem deve a quem; o topo traz o saldo final entre as duas.
+// Fatura geral entre duas pessoas: as faturas de cartão da referência escolhida (um mês ou tudo em aberto)
+// e os gastos divididos, em blocos. Cada bloco diz quem deve a quem, os acertos feitos e quanto falta;
+// o topo traz o total, o acertado e o saldo final entre as duas.
+export interface StatementSettlement {
+  date: string | null  // dia do pagamento
+  amount: number
+  waiting: boolean     // informado e ainda não confirmado
+}
 export interface GeneralStatementSection {
   title: string        // ex.: "Nubank 0514 · titular Desterro"
-  subtitle: string     // ex.: "Fatura de dezembro de 2026 · vence 10/12/2026 · Maria deve"
+  subtitle: string     // ex.: "Fatura de dezembro de 2026 · vence 10/12/2026 · compras de Maria"
   purchases: Transaction[]
   total: number        // o que a pessoa deve nesta fatura
-  settled: number      // já acertado
+  settlements: StatementSettlement[]
+  open: number         // quanto falta
+}
+export interface GeneralStatementPix {
+  date: string; place: string; part: number; note: string
+  settlements: StatementSettlement[]
+  open: number
 }
 export interface GeneralStatement {
-  title: string                 // "Fatura geral de Maria"
-  subtitle: string              // "Com Desterro · vencimentos até dezembro de 2026"
+  title: string                 // "Fatura de Maria"
+  subtitle: string              // "Entre Maria e Desterro · fatura de dezembro de 2026"
+  total: number                 // soma de tudo na referência
+  settled: number               // soma dos acertos
   balanceLabel: string          // "Maria deve a Desterro"
   balance: number               // o que falta pagar, já com os acertos
   sections: GeneralStatementSection[]
-  pix: { date: string; place: string; part: number; settled: number; note: string }[]
+  pix: GeneralStatementPix[]
+}
+
+const settlementText = (st: StatementSettlement) =>
+  `Acerto${st.date ? ` em ${formatDate(st.date)}` : ''}${st.waiting ? ' (aguardando confirmação)' : ''}`
+
+// Acertos e "Falta" de um bloco, a partir de y; devolve o novo y. Sem acerto, não escreve nada.
+function drawSettlements(doc: Doc, list: StatementSettlement[], open: number, y: number, next: (y: number, h: number) => number): number {
+  if (!list.length) return y
+  for (const st of list) {
+    y = next(y, 6)
+    doc.setFont(PDF_STYLE.font, 'normal'); doc.setFontSize(PDF_STYLE.size.body); doc.setTextColor(PDF_STYLE.gray.secondary)
+    doc.text(settlementText(st), LEFT + 24, y)
+    doc.text(`- ${formatCurrency(st.amount)}`, RIGHT, y, { align: 'right' }); y += 5.5
+  }
+  y = next(y, 7)
+  doc.setFont(PDF_STYLE.font, 'bold'); doc.setFontSize(PDF_STYLE.size.body); doc.setTextColor(PDF_STYLE.gray.text)
+  doc.text(open > 0 ? 'Falta' : 'Tudo acertado', LEFT + 24, y)
+  doc.text(formatCurrency(open), RIGHT, y, { align: 'right' })
+  return y + 6
 }
 
 export async function generalStatementPdf(s: GeneralStatement): Promise<Blob> {
@@ -106,6 +139,10 @@ export async function generalStatementPdf(s: GeneralStatement): Promise<Blob> {
   doc.text(s.title, LEFT, y); y += 8
   doc.setFont(PDF_STYLE.font, 'normal'); doc.setFontSize(PDF_STYLE.size.body); doc.setTextColor(PDF_STYLE.gray.secondary)
   doc.text(s.subtitle, LEFT, y); y += 10
+  if (s.settled > 0) {
+    doc.text('Total', LEFT, y); doc.text(formatCurrency(s.total), RIGHT, y, { align: 'right' }); y += 6
+    doc.text('Acertado', LEFT, y); doc.text(`- ${formatCurrency(s.settled)}`, RIGHT, y, { align: 'right' }); y += 7
+  }
   doc.setTextColor(PDF_STYLE.gray.text); doc.setFont(PDF_STYLE.font, 'bold'); doc.setFontSize(PDF_STYLE.size.total)
   doc.text(s.balanceLabel, LEFT, y)
   doc.text(formatCurrency(s.balance), RIGHT, y, { align: 'right' }); y += 12
@@ -116,8 +153,9 @@ export async function generalStatementPdf(s: GeneralStatement): Promise<Blob> {
     doc.text(sec.title, LEFT, y)
     doc.text(formatCurrency(sec.total), RIGHT, y, { align: 'right' }); y += 5
     doc.setFont(PDF_STYLE.font, 'normal'); doc.setFontSize(PDF_STYLE.size.header); doc.setTextColor(PDF_STYLE.gray.secondary)
-    doc.text(`${sec.subtitle}${sec.settled > 0 ? ` · ${formatCurrency(sec.settled)} acertado` : ''}`, LEFT, y); y += 7
+    doc.text(sec.subtitle, LEFT, y); y += 7
     y = drawPurchases(doc, sec.purchases, y, next)
+    y = drawSettlements(doc, sec.settlements, sec.open, y, next)
     y += 4
   }
 
@@ -131,6 +169,7 @@ export async function generalStatementPdf(s: GeneralStatement): Promise<Blob> {
       doc.text(formatDate(p.date).slice(0, 5), LEFT, y)
       doc.text(doc.splitTextToSize(`${p.place} · ${p.note}`, 120)[0], LEFT + 24, y)
       doc.text(formatCurrency(p.part), RIGHT, y, { align: 'right' }); y += 6
+      y = drawSettlements(doc, p.settlements, p.open, y, next)
     }
   }
 
