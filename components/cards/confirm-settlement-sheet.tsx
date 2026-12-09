@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import useSWR from 'swr'
 import { Button } from '@/components/ui/button'
 import { ListGroup } from '@/components/ios/list-group'
 import { ModalSheet } from '@/components/ios/modal-sheet'
@@ -37,6 +38,16 @@ function Body({ s, name, onDone }: { s: Settlement; name: string; onDone: () => 
   const [busy, setBusy] = useState(false)
   const ask = useConfirmDelete()
   const [error, setError] = useState<string | null>(null)
+  // acerto do total: confirmar ou recusar vale para todos os acertos do mesmo pagamento
+  const { data: batch } = useSWR(s.batchId ? ['settlement-batch', s.batchId] : null, () => familyApi.batch(s.batchId!))
+  const parts = (batch ?? [s]).filter(x => x.status === 'reported')
+  const amount = parts.reduce((t, x) => t + x.amount, 0)
+  const cards = parts.filter(x => x.invoiceRef).length
+  const pix = parts.length - cards
+  const what = parts.length > 1
+    ? [cards > 0 ? `${cards} ${cards === 1 ? 'fatura' : 'faturas'}` : null, pix > 0 ? `${pix} ${pix === 1 ? 'gasto dividido' : 'gastos divididos'}` : null]
+        .filter(Boolean).join(' e ')
+    : s.invoiceRef ? `a fatura de ${monthName(s.invoiceRef.slice(0, 7))}` : 'a parte do gasto dividido'
 
   async function run(fn: () => Promise<void>, done: string) {
     setBusy(true); setError(null)
@@ -48,9 +59,9 @@ function Body({ s, name, onDone }: { s: Settlement; name: string; onDone: () => 
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <Money as="p" size="display" cents={s.amount} />
+        <Money as="p" size="display" cents={amount} />
         <p className="text-subheadline text-muted-foreground">
-          {name} pagou {s.paidOn ? `em ${formatDate(s.paidOn)} ` : ''}{s.invoiceRef ? `a fatura de ${monthName(s.invoiceRef.slice(0, 7))}` : 'a parte do gasto dividido'}
+          {name} pagou {s.paidOn ? `em ${formatDate(s.paidOn)} ` : ''}{what}
         </p>
       </div>
       <ListGroup header="Receber em" footer="Entra como receita (Reembolso) no dia do pagamento.">

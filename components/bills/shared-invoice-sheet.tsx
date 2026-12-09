@@ -78,7 +78,7 @@ function Body({ inv, owner, onPay }: { inv: SharedInvoice; owner: string; onPay:
               subtitle={st.paidOn ? `Pago em ${formatDate(st.paidOn)}` : undefined}
               trailing={
                 <Button type="button" variant="plain-destructive"
-                  onClick={() => cancel.ask({ title: 'Cancelar este acerto?', label: 'Cancelar acerto', remove: () => familyApi.cancelSettlement(st.id) })}>
+                  onClick={() => cancel.ask({ title: st.batchId ? 'Cancelar o acerto? Ele inclui outras faturas e sai inteiro.' : 'Cancelar este acerto?', label: 'Cancelar acerto', remove: () => familyApi.cancelSettlement(st.id) })}>
                   Cancelar
                 </Button>
               } />

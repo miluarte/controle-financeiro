@@ -5,6 +5,9 @@ import { useParams, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ConfirmSettlementSheet } from '@/components/cards/confirm-settlement-sheet'
 import { PersonGeneralSheet } from '@/components/cards/person-general-sheet'
+import { PersonSettlementSheet } from '@/components/cards/person-settlement-sheet'
+import { ButtonRow } from '@/components/ios/button-row'
+import { settleItems } from '@/lib/person-settlement'
 import { InvoiceStatus, PixStatus } from '@/components/cards/invoice-status'
 import { SharedPixSheet } from '@/components/cards/shared-pix-sheet'
 import { SummaryCard } from '@/components/cards/summary-card'
@@ -33,10 +36,20 @@ export default function PersonCardsPage() {
   const [confirming, setConfirming] = useState<Settlement | null>(null)
   const [openPix, setOpenPix] = useState<SharedDebt | null>(null)
   const [general, setGeneral] = useState(false)
+  const [settling, setSettling] = useState(false)
   const toOwe = owe.find(g => g.id === id)
   const toReceive = receive.find(g => g.id === id)
   const name = toOwe?.name ?? toReceive?.name ?? 'Pessoa'
-  const waiting = settlements.filter(s => s.status === 'reported' && s.debtorId === id)
+  // acertos para confirmar; os do mesmo pagamento (acerto do total) viram uma linha só, com a soma
+  const waiting = Object.values(settlements.filter(s => s.status === 'reported' && s.debtorId === id)
+    .reduce<Record<string, { first: Settlement; amount: number; count: number }>>((acc, s) => {
+      const key = s.batchId ?? s.id
+      const g = acc[key] ?? { first: s, amount: 0, count: 0 }
+      acc[key] = { ...g, amount: g.amount + s.amount, count: g.count + 1 }
+      return acc
+    }, {}))
+  // o que dá para acertar de uma vez com a pessoa: faturas dos cartões dela e gastos divididos que ela pagou
+  const items = settleItems(toOwe?.invoices ?? [], toOwe?.pix ?? [])
 
   const row = (i: PersonInvoice, kind: 'owe' | 'receive', onClick: () => void) => (
     <ListRow
@@ -95,7 +108,14 @@ export default function PersonCardsPage() {
               ...(toOwe ? [{ label: 'Você repassa', value: toOwe.open }] : []),
               ...(toReceive ? [{ label: 'A receber', value: toReceive.open, tone: 'success' as const }] : []),
             ]} />
-            <Button size="lg" variant="secondary" className="w-full" onClick={() => setGeneral(true)}>Ver fatura geral</Button>
+            {items.length > 0 ? (
+              <ButtonRow>
+                <Button size="lg" variant="secondary" onClick={() => setGeneral(true)}>Ver fatura geral</Button>
+                <Button size="lg" onClick={() => setSettling(true)}>Informar acerto</Button>
+              </ButtonRow>
+            ) : (
+              <Button size="lg" variant="secondary" className="w-full" onClick={() => setGeneral(true)}>Ver fatura geral</Button>
+            )}
 
             {toOwe && toOwe.invoices.length > 0 && (
               <ListGroup header={`Cartões de ${name}`}>
@@ -105,10 +125,10 @@ export default function PersonCardsPage() {
 
             {waiting.length > 0 && (
               <ListGroup header="Acertos para confirmar">
-                {waiting.map(st => (
+                {waiting.map(({ first: st, amount, count }) => (
                   <ListRow key={st.id} onClick={() => setConfirming(st)} chevron
-                    title={`${name} pagou ${formatCurrency(st.amount)}`}
-                    subtitle={`${st.invoiceRef ? `Fatura de ${monthName(st.invoiceRef.slice(0, 7))}` : 'Gasto dividido'}${st.paidOn ? ` · em ${formatDate(st.paidOn)}` : ''}`} />
+                    title={`${name} pagou ${formatCurrency(amount)}`}
+                    subtitle={`${count > 1 ? 'Acerto do total' : st.invoiceRef ? `Fatura de ${monthName(st.invoiceRef.slice(0, 7))}` : 'Gasto dividido'}${st.paidOn ? ` · em ${formatDate(st.paidOn)}` : ''}`} />
                 ))}
               </ListGroup>
             )}
@@ -127,6 +147,7 @@ export default function PersonCardsPage() {
       <SharedInvoiceSheet invoice={openShared} onClose={() => setOpenShared(null)} />
       <PersonGeneralSheet open={general} onOpenChange={setGeneral} personId={id} name={name} month={month}
         owe={toOwe} receive={toReceive} />
+      <PersonSettlementSheet open={settling} onOpenChange={setSettling} personId={id} name={name} items={items} />
       <SharedPixSheet debt={openPix} onClose={() => setOpenPix(null)} />
       <ConfirmSettlementSheet settlement={confirming} debtorName={name} onClose={() => setConfirming(null)} />
     </>
