@@ -10,6 +10,7 @@ import { useWallets } from '@/hooks/use-wallets'
 import { familyApi } from '@/lib/api/family'
 import { walletsApi } from '@/lib/api/wallets'
 import { invoiceDueDate, invoiceRefDueIn } from '@/lib/invoice'
+import { toReport } from '@/lib/person-settlement'
 import { nextBusinessDay } from '@/lib/business-days'
 import { todayIso } from '@/lib/utils'
 import type { CardDebt, OwnWallet, Settlement, SharedDebt, Wallet } from '@/lib/types'
@@ -54,27 +55,30 @@ const pixInMonth = (d: SharedDebt, month: string) => {
 
 type Entry = { personId: string; name: string; color: string } & ({ inv: PersonInvoice } | { pix: SharedDebt })
 
-function group(list: Entry[], srcOf: (id: string) => string | null, month: string): PersonGroup[] {
+// owe: para quem deve, o acerto já informado (aguardando a outra pessoa) sai do que falta, porque o dinheiro já saiu.
+// receive: para quem recebe, só o acerto confirmado abate; o informado aparece como "Para confirmar".
+function group(list: Entry[], srcOf: (id: string) => string | null, month: string, kind: 'owe' | 'receive'): PersonGroup[] {
   const map = new Map<string, PersonGroup>()
   const today = todayIso()
   for (const e of list) {
     const g = map.get(e.personId) ?? { id: e.personId, name: e.name, color: e.color, avatarUrl: srcOf(e.personId), invoices: [], pix: [],
       total: 0, open: 0, reported: 0, current: 0, currentTotal: 0, previous: 0, overdue: false }
     const d = 'inv' in e ? e.inv.debt : e.pix
+    const left = kind === 'owe' ? toReport(d) : d.open
     if ('inv' in e) g.invoices.push(e.inv)
     else g.pix.push(e.pix)
     const total = 'inv' in e ? e.inv.debt.total : e.pix.part
     g.total += total
-    g.open += d.open
+    g.open += left
     g.reported += Math.min(d.reported, d.open)
     const when = ('inv' in e ? e.inv.debt.dueDate : e.pix.date).slice(0, 7)
     if (when === month) {
-      g.current += d.open
+      g.current += left
       g.currentTotal += total
     } else {
-      g.previous += d.open
+      g.previous += left
       // Pix não tem vencimento: em aberto de mês anterior já está devendo
-      if (d.open > 0 && ('inv' in e ? nextBusinessDay(e.inv.debt.dueDate) < today : true)) g.overdue = true
+      if (left > 0 && ('inv' in e ? nextBusinessDay(e.inv.debt.dueDate) < today : true)) g.overdue = true
     }
     map.set(e.personId, g)
   }
@@ -134,7 +138,7 @@ export function useCardInvoices(month: string) {
       }),
       ...shared.filter(d => d.debtorId === me && d.payerId !== me && pixInMonth(d, month))
         .map((d): Entry => ({ personId: d.payerId, name: nameOf(d.payerId), color: colorOf(d.payerId), pix: d })),
-    ], srcOf, month)
+    ], srcOf, month, 'owe')
 
     // o que outras pessoas me devem nos meus cartões, por pessoa (acerto confirmado abate da própria fatura)
     const settlements: Settlement[] = rec?.settlements ?? []
@@ -155,7 +159,7 @@ export function useCardInvoices(month: string) {
     // Pix que eu paguei e outras pessoas me devem
     ...shared.filter(d => d.payerId === me && d.debtorId !== me && pixInMonth(d, month))
       .map((d): Entry => ({ personId: d.debtorId, name: nameOf(d.debtorId), color: colorOf(d.debtorId), pix: d })),
-    ], srcOf, month)
+    ], srcOf, month, 'receive')
 
     const toPay = mine.reduce((s, i) => s + (i.paid ? 0 : i.amount - i.paidAmount), 0) + owe.reduce((s, g) => s + g.open, 0)
     const toReceive = receive.reduce((s, g) => s + g.open, 0)

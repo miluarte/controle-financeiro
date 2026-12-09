@@ -13,6 +13,7 @@ import { TransactionItem } from '@/components/transactions/transaction-item'
 import { useCategories } from '@/hooks/use-categories'
 import { useSettlements } from '@/hooks/use-family'
 import { familyApi } from '@/lib/api/family'
+import { toReport } from '@/lib/person-settlement'
 import { transactionsApi } from '@/lib/api/transactions'
 import type { CardDebt, Wallet } from '@/lib/types'
 import { formatCurrency, formatDate, monthLabel, walletLabel } from '@/lib/utils'
@@ -49,15 +50,15 @@ function Body({ inv, owner, onPay }: { inv: SharedInvoice; owner: string; onPay:
   const catById = displayCategoryMap(categories)
   const list = purchases ?? []
   const paid = debt.open <= 0
-  // acertos já informados que o titular ainda não confirmou (um por fatura: para informar outro, cancela este)
+  // acertos já informados que o titular ainda não confirmou; o resto da fatura pode ser informado à parte
   const waiting = useSettlements(wallet.id).filter(st => st.status === 'reported' && st.invoiceRef === debt.invoiceRef)
-  const toReport = Math.max(debt.open - debt.reported, 0)
+  const left = toReport(debt)
   const cancel = useConfirmDelete()
 
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <Money as="p" size="display" cents={paid ? debt.total : debt.open} />
+        <Money as="p" size="display" cents={paid ? debt.total : left > 0 ? left : debt.open} />
         <p className="text-subheadline text-muted-foreground">
           {paid ? `Paga a ${owner}` : `Você deve a ${owner}`} · vence {formatDate(debt.dueDate)}
         </p>
@@ -69,7 +70,7 @@ function Body({ inv, owner, onPay }: { inv: SharedInvoice; owner: string; onPay:
         )}
       </div>
 
-      {!paid && debt.reported === 0 && toReport > 0 && <Button size="lg" className="w-full" onClick={onPay}>Informar acerto</Button>}
+      {!paid && left > 0 && <Button size="lg" className="w-full" onClick={onPay}>Informar acerto</Button>}
 
       {waiting.length > 0 && (
         <ListGroup header="Aguardando confirmação" footer={`${owner} recebeu um aviso para confirmar.`}>

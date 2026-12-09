@@ -10,6 +10,7 @@ import { TransactionDayList } from '@/components/transactions/transaction-day-li
 import { SectionHeader } from '@/components/ios/section-header'
 import { useMyDebts, useSettlements } from '@/hooks/use-family'
 import { familyApi } from '@/lib/api/family'
+import { toReport } from '@/lib/person-settlement'
 import { transactionsApi } from '@/lib/api/transactions'
 import { openInvoiceRef } from '@/lib/invoice'
 import type { Wallet } from '@/lib/types'
@@ -34,13 +35,13 @@ export function MemberCardView({ wallet }: { wallet: Wallet }) {
   const waiting = settlements.filter(st => st.status === 'reported')
   const confirmed = settlements.filter(st => st.status === 'confirmed')
   // faturas com saldo, das mais antigas para as mais novas (fechadas primeiro)
-  const payable = debts.filter(d => d.open > 0 && d.reported === 0 && d.invoiceRef.slice(0, 7) <= nextRef)
+  const payable = debts.filter(d => toReport(d) > 0 && d.invoiceRef.slice(0, 7) <= nextRef)
   const { data: purchases } = useSWR(['invoice-tx', wallet.id, ref], () => transactionsApi.getByInvoice(wallet.id, `${ref}-01`))
   const owner = wallet.ownerName ?? 'titular'
 
   const at = (r: string) => debts.find(d => d.invoiceRef.slice(0, 7) === r)
-  const previous = debts.filter(d => d.invoiceRef.slice(0, 7) < openRef && d.open > 0)
-  const committed = debts.filter(d => d.invoiceRef.slice(0, 7) > nextRef).reduce((s, d) => s + d.open, 0)
+  const previous = debts.filter(d => d.invoiceRef.slice(0, 7) < openRef && toReport(d) > 0)
+  const committed = debts.filter(d => d.invoiceRef.slice(0, 7) > nextRef).reduce((s, d) => s + toReport(d), 0)
   const list = purchases ?? []
 
   return (
@@ -48,7 +49,7 @@ export function MemberCardView({ wallet }: { wallet: Wallet }) {
       {ask.sheet}
       <Panel className="space-y-1 text-center">
         <p className="text-subheadline text-muted-foreground">Você deve a {owner} na fatura de {monthName(openRef)}</p>
-        <Money as="p" size="display" cents={at(openRef)?.open ?? 0} />
+        <Money as="p" size="display" cents={at(openRef) ? toReport(at(openRef)!) : 0} />
         {(at(openRef)?.settled ?? 0) > 0 && (
           <p className="text-footnote text-muted-foreground">{formatCurrency(at(openRef)!.settled)} já acertado de {formatCurrency(at(openRef)!.total)}</p>
         )}
@@ -73,10 +74,10 @@ export function MemberCardView({ wallet }: { wallet: Wallet }) {
       )}
 
       <ListGroup >
-        <ListRow title={`Próxima fatura (${monthName(nextRef, 'short')})`} trailing={formatCurrency(at(nextRef)?.open ?? 0)} />
+        <ListRow title={`Próxima fatura (${monthName(nextRef, 'short')})`} trailing={formatCurrency(at(nextRef) ? toReport(at(nextRef)!) : 0)} />
         {previous.map(d => (
           <ListRow key={d.invoiceRef} title={`${capitalize(monthName(d.invoiceRef.slice(0, 7)))} em aberto`}
-            subtitle={`Venceu ${formatDate(d.dueDate)}`} trailing={formatCurrency(d.open)} />
+            subtitle={`Venceu ${formatDate(d.dueDate)}`} trailing={formatCurrency(toReport(d))} />
         ))}
         <ListRow title="Já comprometido" trailing={formatCurrency(committed)} />
       </ListGroup>
