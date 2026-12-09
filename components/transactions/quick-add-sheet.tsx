@@ -36,6 +36,7 @@ import { automationsApi } from '@/lib/api/automations'
 import { useConfirmDelete } from '@/components/ios/use-delete-action'
 import { cardHolders, holderFooter, HolderPicker } from './holder-picker'
 import { CategoryField } from '@/components/shared/category-field'
+import { spendCapsOf } from '@/lib/categories'
 import { PickerRow } from '@/components/shared/picker-row'
 import { walletOption } from '@/components/shared/wallet-picker'
 import { useCardPeople } from '@/hooks/use-card-people'
@@ -794,7 +795,8 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
             {(needsCategory || needsWallet) && (
               <ListGroup footer={unknownCard ? holderFooter(holders, holder, me)
                 : splitting || (sharedPix && split.on) ? splitSummary(split, dividing, me, items, amount, net, discountTo)
-                : sharedPix ? `Você deve ${formatCurrency(net)} a ${cardPeople.nameOf(payerId)}.` : undefined}>
+                : sharedPix ? `Você deve ${formatCurrency(net)} a ${cardPeople.nameOf(payerId)}.`
+                : needsCategory ? spendCapsOf(visibleCategories, categoryId) || undefined : undefined}>
                 {needsCategory && <CategoryField id="qa-category" categories={visibleCategories} value={categoryId} onChange={setCategoryId} />}
                 {needsWallet && (
                   <PickerRow id="qa-wallet" label={walletQuestion}

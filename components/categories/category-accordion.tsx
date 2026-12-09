@@ -7,7 +7,7 @@ import { ListGroup } from '@/components/ios/list-group'
 import { ListRow } from '@/components/ios/list-row'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
-import { categoryTree } from '@/lib/categories'
+import { categoryTree, spendCapText } from '@/lib/categories'
 import { normalizeSearch } from '@/lib/search'
 import type { Category, CategoryType } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -49,6 +49,7 @@ export function CategoryAccordion({ categories, type, value, onSelect, query = '
         className={sub ? 'pl-4' : undefined}
         leading={<CategoryIcon icon={c.icon} size="sm" active={selected} tone="own" color={color} />}
         title={c.name}
+        subtitle={c.spendCaps.map(spendCapText).join(' · ') || undefined}
         trailing={selected ? <CheckCircleBoldIcon className="size-5 text-tint" /> : undefined} />
     )
   }
@@ -65,6 +66,7 @@ export function CategoryAccordion({ categories, type, value, onSelect, query = '
             <ListRow bare onClick={() => toggle(parent.id)}
               leading={<CategoryIcon icon={parent.icon} active={expanded} tone="own" color={parent.color} />}
               title={parent.name}
+              subtitle={parent.spendCaps.map(spendCapText).join(' · ') || undefined}
               trailing={<AltArrowDownLinearIcon className={cn('size-4 stroke-(length:--icon-stroke-chevron) transition-transform duration-300 ease-out', expanded && 'rotate-180')} />} />
             <Collapse open={expanded}>
               <ul className="ml-4 border-b border-separator group-last/acc:border-b-0">

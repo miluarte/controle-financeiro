@@ -1,4 +1,5 @@
-import type { Category, CategoryType } from './types'
+import type { Category, CategoryType, SpendCap } from './types'
+import { formatCurrency } from './utils'
 
 // Categorias universais em dois níveis: principal (parentId nulo) e subcategorias.
 // O gasto pode guardar a subcategoria, mas a tela mostra sempre a principal; a subcategoria
@@ -37,4 +38,19 @@ export function rootId(categories: Category[], id: string | null): string | null
   if (!id) return null
   const c = categories.find(x => x.id === id)
   return c?.parentId ?? id
+}
+
+// Teto em texto: "Até R$ 160,00 por dia por pessoa", "Casa e aeroporto: até R$ 30,00 por trecho".
+export function spendCapText(cap: SpendCap): string {
+  const value = cap.amount != null ? `até ${formatCurrency(cap.amount)}${cap.per ? ` por ${cap.per}` : ''}` : ''
+  if (!cap.label) return value.charAt(0).toUpperCase() + value.slice(1)
+  return value ? `${cap.label}: ${value}` : cap.label
+}
+
+// Tetos de uma categoria em uma linha; na subcategoria, os dela e depois os da principal.
+export function spendCapsOf(categories: Category[], id: string | null): string {
+  const c = id ? categories.find(x => x.id === id) : undefined
+  if (!c) return ''
+  const parent = c.parentId ? categories.find(x => x.id === c.parentId) : undefined
+  return [...c.spendCaps, ...(parent?.spendCaps ?? [])].map(spendCapText).join(' · ')
 }
