@@ -64,7 +64,7 @@ export function MemberCardView({ wallet }: { wallet: Wallet }) {
               subtitle={`Fatura de ${monthName((st.invoiceRef ?? '').slice(0, 7))}${st.paidOn ? ` · pago em ${formatDate(st.paidOn)}` : ''}`}
               trailing={
                 <button type="button" className="text-body text-destructive"
-                  onClick={() => ask.ask({ title: 'Cancelar acerto?', label: 'Cancelar acerto', remove: () => familyApi.cancelSettlement(st.id) })}>
+                  onClick={() => ask.ask({ title: st.batchId ? 'Cancelar o acerto? Ele inclui outras faturas e sai inteiro.' : 'Cancelar acerto?', label: 'Cancelar acerto', remove: () => familyApi.cancelSettlement(st.id) })}>
                   Cancelar
                 </button>
               } />
