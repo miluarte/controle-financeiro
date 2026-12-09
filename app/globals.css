@@ -134,6 +134,7 @@
   --spacing-row: calc(var(--spacing) * 11);       /* 44pt */
   --spacing-tabbar: calc(var(--spacing) * 15.5);  /* 62pt */
   --spacing-app: var(--app-height);
+  --spacing-app-top: var(--app-top); /* deslocamento do AppShell com o teclado aberto */
 
   /* Áreas seguras do iPhone (notch e indicador de início): pt-safe-top, pb-safe-bottom… */
   --spacing-safe-top: env(safe-area-inset-top);
@@ -195,6 +196,8 @@
 :root {
   /* altura útil da tela (AppShell, classe h-app); o script do app/layout.tsx troca pela medida real */
   --app-height: 100dvh;
+  /* topo do AppShell: 0, ou o deslocamento da área visível com o teclado aberto (mesmo script) */
+  --app-top: 0px;
 
   /* Nomes usados pelos componentes (shadcn/ui e os do app), apontando para as variáveis
      semânticas de app/tokens/semantic.css. Claro e escuro são resolvidos lá. Não colocar cor aqui. */
@@ -327,6 +330,8 @@
     html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
   }
   html[data-standalone] { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+  /* teclado aberto: a barra de abas sai, como nos apps do iPhone, para não cobrir o campo */
+  html[data-keyboard] [data-bottom-nav] { display: none; }
   body {
     @apply bg-background text-body text-foreground;
     overscroll-behavior-y: none;

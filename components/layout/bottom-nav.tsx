@@ -39,7 +39,7 @@ export function BottomNav() {
   const pathname = usePathname()
 
   return (
-    <nav className="pointer-events-none absolute lg:hidden inset-x-0 bottom-0 z-40 flex justify-center gap-3 px-4 pb-safe-bar">
+    <nav data-bottom-nav className="pointer-events-none absolute lg:hidden inset-x-0 bottom-0 z-40 flex justify-center gap-3 px-4 pb-safe-bar">
       <div className="bar-solid pointer-events-auto flex h-tabbar max-w-sm flex-1 items-stretch gap-1 rounded-full p-1">
         {NAV_ITEMS.map(({ href, label, icon: Icon, activeIcon: ActiveIcon, also }) => {
           const active = isNavActive(pathname, href, also)
