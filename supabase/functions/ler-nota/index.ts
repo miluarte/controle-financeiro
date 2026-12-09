@@ -4,6 +4,8 @@
 //    ou { ok: false, reason } para o app cair na leitura local (Tesseract.js).
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 import { captureGeminiGeneration } from '../_shared/posthog-ai.ts'
+import { generateContent, responseText } from '../_shared/gemini.ts'
+import { cleanItems, reconcileItems, ITEMS_PROMPT, ITEMS_SCHEMA, type RawItem } from '../_shared/receipt-items.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -14,7 +16,6 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-const MODEL = 'gemini-2.5-flash'
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -39,12 +40,13 @@ Deno.serve(async req => {
 
   const prompt = `Você lê fotos de notas fiscais e cupons do Brasil (NFC-e, cupom fiscal, recibo).
 Extraia:
-- total: valor total pago, em reais, como número (ex.: 45.9). Use o "VALOR A PAGAR" ou "TOTAL"; ignore troco e valor recebido.
-- place: nome do estabelecimento como as pessoas o chamam (nome fantasia, curto), sem CNPJ.
-- date: data da compra no formato AAAA-MM-DD, ou vazio se não aparecer.
-- items: até 15 itens com nome curto e valor total do item em reais.
+- total: valor total pago, em reais, como número (ex.: 45.9). Use o "VALOR A PAGAR" ou "TOTAL"; ignore troco, valor recebido, preço por kg e tributos.
+- gross_total: valor total antes do desconto ("Valor total"), se a nota tiver desconto; senão, igual ao total.
+- place: nome do estabelecimento como as pessoas o chamam (nome fantasia, curto), sem CNPJ nem endereço.
+- date: data da compra (emissão) no formato AAAA-MM-DD, ou vazio se não aparecer. Na nota a data vem com o dia primeiro (DD/MM/AA ou DD/MM/AAAA): 07/12/26 é 2026-12-07.
+${ITEMS_PROMPT}
 - category: a categoria mais provável entre estas, exatamente como escrita: ${names.join(', ')}.
-- payment: forma de pagamento: "credito", "debito", "pix", "dinheiro" ou vazio se não aparecer.
+- payment: forma de pagamento escrita perto do total (ex.: "Cartão de Crédito" é "credito"): "credito", "debito", "pix", "dinheiro" ou vazio se não aparecer.
 - card_last4: os 4 últimos números do cartão, se a nota mostrar (ex.: "****1234", "final 1234"), ou vazio.
 - installments: número de parcelas se a compra foi parcelada (ex.: "3x", "parcelado em 3 vezes"), ou 1.
 Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
@@ -58,13 +60,14 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
         type: 'OBJECT',
         properties: {
           total: { type: 'NUMBER' },
+          gross_total: { type: 'NUMBER' },
           place: { type: 'STRING' },
           date: { type: 'STRING' },
           category: { type: 'STRING' },
           payment: { type: 'STRING' },
           card_last4: { type: 'STRING' },
           installments: { type: 'NUMBER' },
-          items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, amount: { type: 'NUMBER' } } } },
+          items: ITEMS_SCHEMA,
         },
         required: ['total', 'place', 'date', 'category', 'items'],
       },
@@ -75,11 +78,7 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
   const startedAt = Date.now()
   let res: Response
   try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${key}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
+    res = (await generateContent(key, body, 'ler-nota')).res
   } catch (error) {
     await captureGeminiGeneration({
       distinctId: user.user.id,
@@ -98,12 +97,13 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
     return json({ ok: false, reason: 'quota' })
   }
   if (!res.ok) {
+    console.error('[ler-nota] gemini_error', res.status)
     await captureGeminiGeneration({ distinctId: user.user.id, traceId, sessionId: `receipt-reader:${user.user.id}`, input: prompt, latency, httpStatus: res.status, error: 'gemini_error' })
     return json({ ok: false, reason: 'gemini_error', status: res.status })
   }
 
   const out = await res.json()
-  const text = out?.candidates?.[0]?.content?.parts?.[0]?.text
+  const text = responseText(out)
   await captureGeminiGeneration({
     distinctId: user.user.id,
     traceId,
@@ -115,19 +115,29 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
     latency,
     httpStatus: res.status,
   })
-  let parsed: { total?: number; place?: string; date?: string; category?: string; payment?: string; card_last4?: string; installments?: number; items?: { name: string; amount: number }[] }
-  try { parsed = JSON.parse(text) } catch { return json({ ok: false, reason: 'unreadable' }) }
+  let parsed: { total?: number; place?: string; date?: string; category?: string; payment?: string; card_last4?: string; installments?: number; gross_total?: number; items?: RawItem[] }
+  try { parsed = JSON.parse(text ?? '') } catch {
+    console.error('[ler-nota] resposta sem JSON:', String(text ?? JSON.stringify(out)).slice(0, 500))
+    return json({ ok: false, reason: 'unreadable' })
+  }
 
   const cents = (v: unknown) => Math.round(Number(v || 0) * 100)
   const date = /^\d{4}-\d{2}-\d{2}$/.test(parsed.date ?? '') ? parsed.date : null
   const category = (cats ?? []).find(c => c.name.toLowerCase() === (parsed.category ?? '').toLowerCase())
 
+  const read = cleanItems(parsed.items, 40)
+  // sem total legível, usa a soma dos itens
+  const amount = cents(parsed.total) || read.reduce((s, i) => s + i.amount, 0)
+  const items = reconcileItems(read, amount, cents(parsed.gross_total))
+  if (items.length !== read.length) console.log('[ler-nota] item a mais tirado pela soma')
+  if (!amount) console.error('[ler-nota] sem total:', String(text).slice(0, 500))
+
   return json({
     ok: true,
-    amount: cents(parsed.total),
+    amount,
     place: (parsed.place ?? '').trim().slice(0, 80) || null,
     date,
-    items: (parsed.items ?? []).slice(0, 15).map(i => ({ name: String(i.name ?? '').slice(0, 60), amount: cents(i.amount) })),
+    items,
     categoryId: category?.id ?? null,
     payment: ['credito', 'debito', 'pix', 'dinheiro'].includes(parsed.payment ?? '') ? parsed.payment : null,
     cardLast4: /^\d{4}$/.test(parsed.card_last4 ?? '') ? parsed.card_last4 : null,

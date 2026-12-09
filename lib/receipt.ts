@@ -23,6 +23,8 @@ export interface ReceiptResult {
   payment: 'credito' | 'debito' | 'pix' | 'dinheiro' | null
   cardLast4: string | null
   installments: number   // 1 = à vista
+  // por que não deu para usar o método melhor (QR code sem leitura, Gemini fora), para mostrar na tela
+  fallback?: string | null
 }
 
 // Na leitura local: "CRÉDITO", "DÉBITO", "PIX", "DINHEIRO" e o final do cartão ("****1234", "final 1234").
@@ -35,7 +37,7 @@ function paymentFromText(text: string): Pick<ReceiptResult, 'payment' | 'cardLas
   return { payment, cardLast4: last4, installments: inst > 1 && inst <= 48 ? inst : 1 }
 }
 
-// Reduz a foto para no máximo 1600 px e JPEG, para caber no envio e ler mais rápido.
+// Reduz a foto para no máximo 2400 px e JPEG: cupom é comprido e estreito, e com menos o Gemini não lê os valores dos itens.
 async function loadImage(file: File): Promise<CanvasImageSource & { width: number; height: number }> {
   try {
     return await createImageBitmap(file)
@@ -55,13 +57,13 @@ async function loadImage(file: File): Promise<CanvasImageSource & { width: numbe
 
 export async function prepareImage(file: File): Promise<Blob> {
   const bitmap = await loadImage(file)
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   return new Promise((resolve, reject) =>
-    canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Não foi possível ler a imagem.'))), 'image/jpeg', 0.82))
+    canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Não foi possível ler a imagem.'))), 'image/jpeg', 0.85))
 }
 
 async function toBase64(blob: Blob): Promise<string> {
@@ -122,15 +124,24 @@ async function readWithSefaz(url: string): Promise<ReceiptResult | null> {
   }
 }
 
-async function readWithGemini(image: Blob): Promise<ReceiptResult | null> {
+const GEMINI_FAIL: Record<string, string> = {
+  quota: 'Gemini sem cota',
+  gemini_error: 'Gemini indisponível',
+  unreadable: 'Gemini não leu a nota',
+  not_configured: 'Gemini desligado',
+}
+
+async function readWithGemini(image: Blob): Promise<ReceiptResult | string> {
   try {
     const { data, error } = await withTimeout(supabase.functions.invoke('ler-nota', {
       body: { image: await toBase64(image), mimeType: 'image/jpeg' },
-    }), 25_000, 'gemini-timeout')
-    if (error || !data?.ok || !data.amount) return null
+    }), 35_000, 'gemini-timeout')
+    if (error) return 'Gemini indisponível'
+    if (!data?.ok) return GEMINI_FAIL[data?.reason] ?? 'Gemini indisponível'
+    if (!data.amount) return 'Gemini não achou o total'
     return { payment: null, cardLast4: null, installments: 1, ...data, source: 'gemini' }
   } catch {
-    return null
+    return 'Gemini demorou demais'
   }
 }
 
@@ -173,14 +184,18 @@ async function readWithOcr(image: Blob, onStatus?: ReceiptStatus): Promise<Recei
 export async function readReceipt(file: File, onStatus?: ReceiptStatus): Promise<{ result: ReceiptResult; image: Blob }> {
   onStatus?.('Procurando o QR code…')
   const [qr, image] = await Promise.all([findQrCode(file).catch(() => null), prepareImage(file)])
+  let qrFail = 'QR code não encontrado'
   if (qr && isSefazUrl(qr)) {
     onStatus?.('Consultando a Sefaz…')
     const fromSefaz = await readWithSefaz(qr)
     if (fromSefaz) return { result: fromSefaz, image }
-  }
+    qrFail = 'Sefaz não respondeu'
+  } else if (qr) qrFail = 'QR code não é da Sefaz'
   onStatus?.('Lendo a nota…')
-  const result = (await readWithGemini(image)) ?? (await readWithOcr(image, onStatus))
-  return { result, image }
+  const gemini = await readWithGemini(image)
+  if (typeof gemini !== 'string') return { result: { ...gemini, fallback: qrFail }, image }
+  const ocr = await readWithOcr(image, onStatus)
+  return { result: { ...ocr, fallback: `${qrFail} e ${gemini.charAt(0).toLowerCase()}${gemini.slice(1)}` }, image }
 }
 
 // Anexa a foto como comprovante (bucket privado, pasta da pessoa).

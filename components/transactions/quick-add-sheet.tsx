@@ -788,7 +788,7 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
             )}
 
             {mode === 'expense' && receipt && (
-              <ReceiptResultGroup source={receipt.result.source} items={[]} duplicateOn={duplicateOn} />
+              <ReceiptResultGroup source={receipt.result.source} fallback={receipt.result.fallback} items={[]} duplicateOn={duplicateOn} />
             )}
 
             {(needsCategory || needsWallet) && (
