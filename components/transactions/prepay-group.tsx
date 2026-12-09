@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { FormRow } from '@/components/ios/form-row'
@@ -31,7 +32,7 @@ export function PrepayGroup({ t, onDone }: { t: Transaction; onDone: () => void 
   async function run(fn: () => Promise<void>, done: string) {
     setBusy(true); setError(null)
     try { await fn(); await refresh(); onDone(); feedback.done(done) }
-    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível concluir.') }
+    catch (err) { setError(errorMessage(err, 'Não foi possível concluir.')) }
     finally { setBusy(false) }
   }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { FormRow } from '@/components/ios/form-row'
 import { ListGroup } from '@/components/ios/list-group'
@@ -66,7 +67,7 @@ function Form({ t, people, me, onDone }: { t: Transaction; people: FamilyMember[
     try {
       await familyApi.splitPurchase(t.id, chosen.map((p, i) => ({ userId: p.userId, amount: amounts[i] })))
       await refresh(); onDone(); feedback.done('Compra dividida')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível dividir.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível dividir.')) }
   }
 
   const label = (p: FamilyMember) => (p.userId === me ? 'Você' : p.name)

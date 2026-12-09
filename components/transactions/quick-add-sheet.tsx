@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -417,7 +418,7 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
       if (!edit && savedId) showTransaction(savedId)
       feedback.done(done)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível registrar.')
+      setError(errorMessage(err, 'Não foi possível registrar.'))
     } finally {
       setSubmitting(false)
     }
@@ -498,7 +499,11 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
   async function saveEdit(placeValue: string | null): Promise<string | null> {
     if (!edit || !et) return null
     const simple = edit.info.rows <= 1 && !et.sharedPaymentId && !partsOf(et, 'split_parts')
-    if (simple && !splitting && !sharedPix && !unknownCard && !(creditLike && installments > 1)) {
+    // compra no cartão de outra pessoa lançada por ela: o banco só deixa mudar local, categoria e itens (update_purchase_info)
+    const card = et.walletId ? wallets.find(w => w.id === et.walletId) : null
+    const canWrite = !et.walletId || card?.ownerId === me || et.createdBy === me
+    if (!canWrite && date !== et.date) throw new Error('Só o titular do cartão ou quem lançou a compra muda a data.')
+    if (simple && canWrite && !splitting && !sharedPix && !unknownCard && !(creditLike && installments > 1)) {
       const withSender = mode === 'income' || isPix ? senderData(sender) : {}
       await transactionsApi.update(et.id, {
         type: mode === 'save' ? (saveDirection === 'apply' ? 'save_apply' : 'save_redeem') : mode,
@@ -522,8 +527,7 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
     if (et.prepaidBy) throw new Error('Desfaça a antecipação antes de mudar valor, parcelas ou divisão.')
     // registrar de novo e excluir a antiga só vale para o titular do cartão ou para quem lançou a compra
     // (o banco não deixa os outros criarem nem excluírem, e a compra ficaria duplicada)
-    const card = et.walletId ? wallets.find(w => w.id === et.walletId) : null
-    if (et.walletId && (!card || (card.ownerId !== me && et.createdBy !== me))) {
+    if (!canWrite) {
       throw new Error('Só o titular do cartão muda valor, parcelas ou divisão desta compra.')
     }
     const created = await createNew(placeValue)

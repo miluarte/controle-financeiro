@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ButtonRow } from '@/components/ios/button-row'
@@ -49,7 +50,7 @@ export function ProfilePhotoField({ name, color, current, value, onChange, cropp
     try {
       setImage(await loadImage(URL.createObjectURL(file)))
       onCroppingChange(true)
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível abrir a imagem.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível abrir a imagem.')) }
   }
 
   function closeCrop() {
@@ -65,7 +66,7 @@ export function ProfilePhotoField({ name, color, current, value, onChange, cropp
       showPreview(blob)
       onChange(blob)
       closeCrop()
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível preparar a foto.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível preparar a foto.')) }
     finally { setBusy(false) }
   }
 

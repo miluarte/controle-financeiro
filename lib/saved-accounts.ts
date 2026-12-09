@@ -1,3 +1,4 @@
+import { toAppError } from '@/lib/errors'
 import type { Session } from '@supabase/supabase-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '@/lib/supabase/client'
 
@@ -91,7 +92,7 @@ export async function switchAccount(userId: string) {
   }
   const data = await res.json() as { access_token: string; refresh_token: string }
   const { data: set, error } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token })
-  if (error || !set.session) throw new Error(error?.message ?? 'Não foi possível trocar de conta.')
+  if (error || !set.session) throw error ? toAppError(error, 'Não foi possível trocar de conta.') : new Error('Não foi possível trocar de conta. Tente de novo.')
   rememberSession(set.session)
   window.location.replace('/home')
 }

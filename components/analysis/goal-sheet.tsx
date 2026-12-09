@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ModalSheet } from '@/components/ios/modal-sheet'
@@ -34,7 +35,7 @@ function Form({ row, month, onDone }: { row: CategorySpending; month: string; on
     try {
       await analysisApi.setGoal(session!.user.id, row.categoryId, month, amount)
       await refresh(); onDone(); feedback.done(amount ? 'Meta salva' : 'Meta removida')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
   }
 
   return (

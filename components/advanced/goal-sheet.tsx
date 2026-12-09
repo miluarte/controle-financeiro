@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { FormRow } from '@/components/ios/form-row'
@@ -48,7 +49,7 @@ function GoalForm({ goal, nextPriority, onDone }: { goal: Goal | null; nextPrior
       posthog.capture('goal_saved', { action, has_target_date: Boolean(date) })
       onDone(); feedback.done('Salvo')
     }
-    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
   }
 
   function save(e: React.FormEvent) {

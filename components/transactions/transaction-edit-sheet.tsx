@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import useSWR from 'swr'
 import { CategoryField } from '@/components/shared/category-field'
@@ -176,7 +177,7 @@ function EditForm({ t, onDone, onAssign }: { t: Transaction; onDone: () => void;
       })
       onDone(); feedback.done('Salvo')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setError(errorMessage(err, 'Não foi possível salvar.'))
     } finally { setBusy(false) }
   }
 

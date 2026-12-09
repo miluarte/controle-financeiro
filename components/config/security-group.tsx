@@ -32,7 +32,7 @@ export function SecurityGroup() {
       await enableLock(userId, profile?.name ?? '')
       setOn(true)
     } catch {
-      setError('Não foi possível ligar o Face ID.')
+      setError('Não foi possível ligar o Face ID. Tente de novo.')
     }
   }
 

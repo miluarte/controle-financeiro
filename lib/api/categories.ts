@@ -1,3 +1,4 @@
+import { throwIf } from '@/lib/errors'
 import type { Category } from '../types'
 import { supabase, unwrap } from '../supabase/client'
 import { toCategory } from '../supabase/mappers'
@@ -23,7 +24,7 @@ export const categoriesApi = {
   // categorias vistas por outra pessoa da família (hoje a mesma lista universal)
   ofMember: async (userId: string) => {
     const { data, error } = await supabase.rpc('member_categories', { p_user: userId })
-    if (error) throw new Error(error.message)
+    throwIf(error)
     return sorted(((data ?? []) as Record<string, unknown>[]).map(toCategory))
   },
 

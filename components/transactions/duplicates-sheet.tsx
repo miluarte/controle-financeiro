@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ListGroup } from '@/components/ios/list-group'
@@ -24,7 +25,7 @@ export function DuplicatesSheet({ open, pairs, onOpenChange }: {
   async function run(key: string, fn: () => Promise<unknown>, done: string) {
     setBusy(key)
     try { await fn(); await refresh(); feedback.done(done) }
-    catch (err) { feedback.error(err instanceof Error ? err.message : 'Não foi possível concluir.') }
+    catch (err) { feedback.error(errorMessage(err, 'Não foi possível concluir.')) }
     finally { setBusy(null) }
   }
 

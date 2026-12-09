@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ListGroup } from '@/components/ios/list-group'
@@ -98,7 +99,7 @@ function Importer({ onDone }: { onDone: () => void }) {
     try {
       await transactionsApi.createMany(valid.map(p => p.tx!))
       await refresh(); onDone(); feedback.done(`${valid.length} ${valid.length === 1 ? 'lançamento importado' : 'lançamentos importados'}`)
-    } catch (err) { setMessage(err instanceof Error ? err.message : 'Não foi possível importar.') }
+    } catch (err) { setMessage(errorMessage(err, 'Não foi possível importar.')) }
     finally { setBusy(false) }
   }
 

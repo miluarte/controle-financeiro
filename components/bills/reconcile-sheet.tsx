@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useEffect, useRef, useState } from 'react'
 import { DocumentAddLinearIcon } from '@solar-icons/react'
 import { Button } from '@/components/ui/button'
@@ -127,7 +128,7 @@ export function Reconcile({ wallet, invoiceRef, dueDate, initialFile }: {
   async function run(key: string, fn: () => Promise<unknown>, done: string) {
     setBusy(key)
     try { await fn(); await refresh(); await compare(items); feedback.done(done) }
-    catch (err) { feedback.error(err instanceof Error ? err.message : 'Não foi possível concluir.') }
+    catch (err) { feedback.error(errorMessage(err, 'Não foi possível concluir.')) }
     finally { setBusy(null) }
   }
 

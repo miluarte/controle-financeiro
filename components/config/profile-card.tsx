@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { FormRow } from '@/components/ios/form-row'
@@ -68,7 +69,7 @@ function ProfileForm({ onDone, onCroppingChange, onSavingChange }: {
       if (photo === 'remove') await profileApi.removePhoto(profile!.id)
       else if (photo) await profileApi.setPhoto(profile!.id, photo)
       await refresh(); onDone(); feedback.done('Salvo')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
     finally { onSavingChange(false) }
   }
 

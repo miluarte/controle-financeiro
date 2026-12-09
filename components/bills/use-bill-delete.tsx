@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { ActionSheet, type ActionSheetAction } from '@/components/ios/action-sheet'
 import { useRefresh } from '@/hooks/use-refresh'
@@ -15,7 +16,7 @@ export function useBillDelete(onDone?: () => void) {
 
   const run = (fn: () => Promise<unknown>, done: string) => async () => {
     try { await fn(); await refresh(); onDone?.(); feedback.done(done) }
-    catch (err) { feedback.error(err instanceof Error ? err.message : 'Não foi possível excluir.') }
+    catch (err) { feedback.error(errorMessage(err, 'Não foi possível excluir.')) }
   }
 
   const o = target

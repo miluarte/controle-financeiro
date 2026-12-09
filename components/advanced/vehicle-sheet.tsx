@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { TrashBinMinimalisticLinearIcon } from '@solar-icons/react'
 import { Button } from '@/components/ui/button'
@@ -65,7 +66,7 @@ function VehicleForm({ vehicle, trips, maintenance, onDone }: {
   async function run(fn: () => Promise<void>, close = true, done = close ? 'Salvo' : undefined) {
     setError(null)
     try { await fn(); await refresh(); if (close) onDone(); if (done) feedback.done(done) }
-    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
   }
 
   function save(e: React.FormEvent) {

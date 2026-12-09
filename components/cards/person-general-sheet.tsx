@@ -107,7 +107,7 @@ function Body({ personId, name, month, owe, receive }: Omit<Props, 'open' | 'onO
       })
       await shareOrDownload(blob, `Fatura geral ${month} - ${name}.pdf`)
     } catch {
-      feedback.error('Não foi possível gerar o PDF')
+      feedback.error('Não foi possível gerar o PDF. Tente de novo.')
     } finally {
       setExporting(false)
     }

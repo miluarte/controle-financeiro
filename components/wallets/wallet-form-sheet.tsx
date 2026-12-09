@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -84,7 +85,7 @@ function Form({ wallet, onDone }: { wallet: OwnWallet | null; onDone: () => void
       if (captureProperties) posthog.capture('wallet_saved', captureProperties)
       onDone(); feedback.done(done)
     }
-    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível concluir.') }
+    catch (err) { setError(errorMessage(err, 'Não foi possível concluir.')) }
     finally { setBusy(false) }
   }
 

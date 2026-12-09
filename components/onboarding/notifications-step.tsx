@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useEffect, useState } from 'react'
 import { BellLinearIcon } from '@solar-icons/react'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,7 @@ export function NotificationsStep() {
   async function enable() {
     setMessage(null)
     try { await enablePush(session!.user.id); setState(await pushState()) }
-    catch (err) { setMessage(err instanceof Error ? err.message : 'Não foi possível ativar.') }
+    catch (err) { setMessage(errorMessage(err, 'Não foi possível ativar.')) }
   }
 
   return (

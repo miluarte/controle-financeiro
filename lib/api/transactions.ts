@@ -1,3 +1,4 @@
+import { throwIf } from '@/lib/errors'
 import type { NewTransaction, PurchaseInfo, Transaction } from '../types'
 import { supabase, unwrap } from '../supabase/client'
 import { toTransaction } from '../supabase/mappers'
@@ -224,13 +225,13 @@ export const transactionsApi = {
   // ajusta o valor de uma pessoa na parcela e recalcula a divisão em todas as partes
   adjustSplitPart: async (id: string, amount: number) => {
     const { error } = await supabase.rpc('adjust_split_part', { p_transaction: id, p_amount: amount })
-    if (error) throw new Error(error.message)
+    throwIf(error)
   },
 
   // compra inteira (todas as parcelas e as partes de cada pessoa): dados para abrir no formulário
   purchaseInfo: async (id: string): Promise<PurchaseInfo> => {
     const { data, error } = await supabase.rpc('purchase_info', { p_transaction: id })
-    if (error) throw new Error(error.message)
+    throwIf(error)
     const r = (data ?? {}) as Record<string, unknown>
     return {
       rows: Number(r.rows ?? 1),
@@ -244,13 +245,13 @@ export const transactionsApi = {
   // local, categoria e itens em todas as linhas da compra (sem mudar valor nem parcelas)
   updatePurchaseInfo: async (id: string, place: string | null, categoryId: string | null, items: unknown[] | null) => {
     const { error } = await supabase.rpc('update_purchase_info', { p_transaction: id, p_place: place, p_category: categoryId, p_items: items })
-    if (error) throw new Error(error.message)
+    throwIf(error)
   },
 
   // exclui a compra inteira: todas as parcelas e as partes de cada pessoa
   removePurchase: async (id: string) => {
     const { error } = await supabase.rpc('delete_purchase', { p_transaction: id })
-    if (error) throw new Error(error.message)
+    throwIf(error)
   },
 
   idsOfGroup: async (groupId: string) =>

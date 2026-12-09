@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { useRefresh } from '@/hooks/use-refresh'
 import { feedback } from '@/lib/feedback'
@@ -15,7 +16,7 @@ export function useArchiveAction(onDone: () => void) {
       onClick: async () => {
         setBusy(true)
         try { await toggle(); await refresh(); onDone(); feedback.done(active ? 'Arquivado' : 'Reativado') }
-        catch (err) { feedback.error(err instanceof Error ? err.message : 'Não foi possível concluir.') }
+        catch (err) { feedback.error(errorMessage(err, 'Não foi possível concluir.')) }
         finally { setBusy(false) }
       },
     }

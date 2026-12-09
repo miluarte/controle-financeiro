@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useMemo, useState } from 'react'
 import { FormRow } from '@/components/ios/form-row'
 import { ListGroup } from '@/components/ios/list-group'
@@ -75,7 +76,7 @@ function Form({ personId, name, items, onSaving, onDone }: {
     try {
       await familyApi.reportPersonSettlement(personId, toRpcItems(parts), walletId, date)
       await refresh(); onDone(); feedback.done('Acerto informado')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível informar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível informar.')) }
     finally { setSaving(false); onSaving(false) }
   }
 

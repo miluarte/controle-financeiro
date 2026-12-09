@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { FormRow } from '@/components/ios/form-row'
 import { ListGroup } from '@/components/ios/list-group'
@@ -58,7 +59,7 @@ function Form({ debt, mode, onSaving, onDone }: {
       if (mode === 'report') await sharedApi.report(debt.sharedPaymentId, amount, walletId, date)
       else await sharedApi.receive(debt.sharedPaymentId, debt.debtorId, amount, walletId, date)
       await refresh(); onDone(); feedback.done(mode === 'report' ? 'Acerto informado' : 'Recebimento registrado')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
     finally { setSaving(false); onSaving(false) }
   }
 

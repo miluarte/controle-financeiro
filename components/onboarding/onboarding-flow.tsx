@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { ChartSquareLinearIcon, CheckCircleLinearIcon, WalletMoneyLinearIcon } from '@solar-icons/react'
 import { billsApi } from '@/lib/api/bills'
@@ -85,7 +86,7 @@ export function OnboardingFlow() {
       await refresh()
       setI(i + 1)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setError(errorMessage(err, 'Não foi possível salvar.'))
     } finally { setBusy(false) }
   }
 
