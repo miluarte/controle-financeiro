@@ -126,7 +126,7 @@ async function readWithGemini(image: Blob): Promise<ReceiptResult | null> {
   try {
     const { data, error } = await withTimeout(supabase.functions.invoke('ler-nota', {
       body: { image: await toBase64(image), mimeType: 'image/jpeg' },
-    }), 25_000, 'gemini-timeout')
+    }), 35_000, 'gemini-timeout')
     if (error || !data?.ok || !data.amount) return null
     return { payment: null, cardLast4: null, installments: 1, ...data, source: 'gemini' }
   } catch {
