@@ -34,6 +34,14 @@ export const transactionsApi = {
     return rows.map(toTransaction)
   },
 
+  // Os últimos lançamentos que registrei, de qualquer mês (Início): ordem de registro, sem data futura.
+  getRecent: async (userId: string, today: string, limit: number) =>
+    unwrap(
+      await supabase.from('transactions').select('*')
+        .eq('assigned_to', userId).eq('status', 'confirmed').lte('date', today)
+        .order('created_at', { ascending: false }).limit(limit),
+    ).map(toTransaction),
+
   // Meus gastos confirmados num período (`to` inclusive), só categoria e valor: tela de categorias da Análise.
   // Mesma regra do category_spending (gasto, confirmado, atribuído a mim).
   // A API devolve até 1.000 linhas por vez: busca em páginas.
