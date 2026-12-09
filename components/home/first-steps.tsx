@@ -10,6 +10,7 @@ import { useProfile } from '@/hooks/use-profile'
 import { useRefresh } from '@/hooks/use-refresh'
 import { profileApi } from '@/lib/api/profile'
 import { currentMonth } from '@/lib/utils'
+import { RowIcon } from '@/components/ios/row-icon'
 
 // HOM-5: checklist "Primeiros passos" com contador e botão de dispensar.
 // O passo "ligar o toque duplo" entra com as automações (v2); por ora o terceiro passo é cadastrar um cartão.
@@ -44,8 +45,8 @@ export function FirstSteps() {
         const row = (
           <ListRow
             leading={s.done
-              ? <CheckCircleBoldIcon className="size-6 text-success" />
-              : <ClockCircleLinearIcon className="size-6 text-muted-foreground" />}
+              ? <RowIcon icon={CheckCircleBoldIcon} tone="success" />
+              : <RowIcon icon={ClockCircleLinearIcon} />}
             title={<span className={s.done ? 'text-muted-foreground line-through' : undefined}>{s.label}</span>}
             chevron={!!s.href && !s.done}
           />

@@ -15,6 +15,7 @@ import { DateField } from '@/components/shared/date-field'
 import { feedback } from '@/lib/feedback'
 import posthog from 'posthog-js'
 import { FormError } from '@/components/shared/form-error'
+import { Note } from '@/components/shared/note'
 
 // Criar ou editar um objetivo (ex.: comprar uma moto).
 export function GoalSheet({ open, goal, nextPriority, onOpenChange }: {
@@ -76,7 +77,7 @@ function GoalForm({ goal, nextPriority, onDone }: { goal: Goal | null; nextPrior
           <NumberField id="goal-priority" min={1} max={99} value={priority} onChange={setPriority} className="w-16 text-right" />
         </FormRow>
       </ListGroup>
-      <p className="px-4 text-footnote text-muted-foreground">Prioridade 1 recebe a poupança primeiro.</p>
+      <Note align="start">Prioridade 1 recebe a poupança primeiro.</Note>
       <FormError message={error} />
     </form>
   )

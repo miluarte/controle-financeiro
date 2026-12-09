@@ -11,6 +11,7 @@ import { useGoals, useHistory } from '@/hooks/use-data'
 import { averageSavings, planGoals } from '@/lib/advanced'
 import type { Goal } from '@/lib/types'
 import { LoadingBlock } from '@/components/shared/loading-dots'
+import { EmptyState } from '@/components/shared/empty-state'
 import { Panel } from '@/components/ios/panel'
 import { Money } from '@/components/shared/money'
 
@@ -41,10 +42,7 @@ export default function GoalsPage() {
         {loading ? (
           <LoadingBlock />
         ) : plans.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-headline">Nenhum objetivo</p>
-            <p className="text-subheadline text-muted-foreground">Toque no + para criar</p>
-          </div>
+          <EmptyState variant="block" title="Nenhum objetivo">Toque no + para criar</EmptyState>
         ) : (
           <ListGroup header="Em ordem de prioridade">
             {plans.map(p => <GoalRow key={p.goal.id} plan={p} onClick={() => openGoal(p.goal)} />)}

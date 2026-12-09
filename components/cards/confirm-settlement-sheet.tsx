@@ -15,7 +15,7 @@ import { formatDate, monthName } from '@/lib/utils'
 import { feedback } from '@/lib/feedback'
 import { ButtonRow } from '@/components/ios/button-row'
 import { useConfirmDelete } from '@/components/ios/use-delete-action'
-import { Money } from '@/components/shared/money'
+import { AmountHero } from '@/components/shared/amount-hero'
 import { FormError } from '@/components/shared/form-error'
 
 // 5.7.8 passos 2 e 3: o titular confirma (o valor entra como reembolso) ou recusa.
@@ -58,12 +58,7 @@ function Body({ s, name, onDone }: { s: Settlement; name: string; onDone: () => 
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <Money as="p" size="display" cents={amount} />
-        <p className="text-subheadline text-muted-foreground">
-          {name} pagou {s.paidOn ? `em ${formatDate(s.paidOn)} ` : ''}{what}
-        </p>
-      </div>
+      <AmountHero cents={amount} caption={`${name} pagou ${s.paidOn ? `em ${formatDate(s.paidOn)} ` : ''}${what}`} />
       <ListGroup header="Receber em" footer="Entra como receita (Reembolso) no dia do pagamento.">
         <WalletPicker wallets={mine} value={walletId} onChange={setWalletId} />
       </ListGroup>

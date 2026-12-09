@@ -28,6 +28,7 @@ import { ShareCardGroup } from './share-card-group'
 import { personStatementPdf, shareOrDownload } from '@/lib/person-statement-pdf'
 import { Money } from '@/components/shared/money'
 import { Panel } from '@/components/ios/panel'
+import { TitleNote } from '@/components/ios/title-note'
 
 // CAR-5 e VIS-3: visão do titular. Fatura total, fatia de cada pessoa, limite, compras e compartilhamento.
 // A fatura escolhida fica no endereço (?fatura=AAAA-MM): abre nela e volta nela depois de abrir uma compra.
@@ -115,11 +116,11 @@ export function OwnerCardView({ wallet }: { wallet: OwnWallet }) {
                     {settledBy.get(id) ? (
                       <span className="text-footnote text-success">
                         {' · '}{formatCurrency(settledBy.get(id)!)} acertado
-                        {v - settledBy.get(id)! > 0 ? <span className="text-muted-foreground"> · falta {formatCurrency(v - settledBy.get(id)!)}</span> : null}
+                        {v - settledBy.get(id)! > 0 ? <TitleNote>falta {formatCurrency(v - settledBy.get(id)!)}</TitleNote> : null}
                       </span>
                     ) : null}
                   </span>
-                  <Money cents={v} size="inherit" className="shrink-0 text-subheadline font-semibold" />
+                  <Money cents={v} size="summary" className="shrink-0" />
                   <Button variant="plain" size="nav" aria-label={`Fatura de ${nameOf(id)} em PDF`} onClick={() => exportFor(id)}>Exportar</Button>
                 </li>
               )

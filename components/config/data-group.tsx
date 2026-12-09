@@ -10,6 +10,7 @@ import { transactionsApi } from '@/lib/api/transactions'
 import { toCsv } from '@/lib/csv'
 import { todayIso } from '@/lib/utils'
 import { CsvImportSheet } from './csv-import-sheet'
+import { RowIcon } from '@/components/ios/row-icon'
 
 // DAD-1 e DAD-2: exportar e importar CSV.
 export function DataGroup() {
@@ -36,9 +37,9 @@ export function DataGroup() {
   return (
     <>
       <ListGroup header="Dados">
-        <ListRow leading={<DownloadMinimalisticLinearIcon className="size-6 text-muted-foreground" />}
+        <ListRow leading={<RowIcon icon={DownloadMinimalisticLinearIcon} />}
           title={exporting ? 'Exportando…' : 'Exportar CSV'} onClick={exporting ? undefined : exportCsv} />
-        <ListRow leading={<UploadMinimalisticLinearIcon className="size-6 text-muted-foreground" />}
+        <ListRow leading={<RowIcon icon={UploadMinimalisticLinearIcon} />}
           title="Importar" subtitle="PDF, CSV ou OFX" chevron onClick={() => setImporting(true)} />
       </ListGroup>
       <CsvImportSheet open={importing} onOpenChange={setImporting} />

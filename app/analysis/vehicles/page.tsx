@@ -13,6 +13,7 @@ import { useMonth } from '@/hooks/use-month'
 import { vehicleCost } from '@/lib/advanced'
 import { formatCurrency } from '@/lib/utils'
 import { LoadingBlock } from '@/components/shared/loading-dots'
+import { EmptyState } from '@/components/shared/empty-state'
 import { vehiclesApi } from '@/lib/api/advanced'
 import { useConfirmDelete } from '@/components/ios/use-delete-action'
 import { Money } from '@/components/shared/money'
@@ -37,10 +38,7 @@ export default function VehiclesPage() {
         {loading ? (
           <LoadingBlock />
         ) : vehicles.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-headline">Nenhum veículo</p>
-            <p className="text-subheadline text-muted-foreground">Toque no + para criar</p>
-          </div>
+          <EmptyState variant="block" title="Nenhum veículo">Toque no + para criar</EmptyState>
         ) : (
           <ListGroup header="Custo estimado no mês" footer="Estimativa. Não entra no saldo.">
             {vehicles.map(v => {

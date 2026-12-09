@@ -23,7 +23,7 @@ import { ReconcileSheet } from './reconcile-sheet'
 import { useTransactionDelete } from '@/components/transactions/use-transaction-delete'
 import { usePinAction } from '@/components/transactions/use-pin-action'
 import { feedback } from '@/lib/feedback'
-import { Money } from '@/components/shared/money'
+import { AmountHero, AmountHeroNote } from '@/components/shared/amount-hero'
 import { FormError } from '@/components/shared/form-error'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Note } from '@/components/shared/note'
@@ -83,18 +83,13 @@ function Body({ inv, onDone }: { inv: InvoiceRef; onDone: () => void }) {
     <div className="space-y-6">
       {delTx.sheet}
       {pin.sheet}
-      <div className="text-center">
-        <Money as="p" size="display" cents={inv.paidAt ? inv.total : remaining} />
-        <p className="text-subheadline text-muted-foreground">
-          Fatura de {monthLabel(inv.ref)} · vence {formatDate(inv.dueDate)}
-        </p>
+      <AmountHero cents={inv.paidAt ? inv.total : remaining}
+        caption={`Fatura de ${monthLabel(inv.ref)} · vence ${formatDate(inv.dueDate)}`}>
         {!inv.paidAt && paidSoFar > 0 && (
-          <p className="text-footnote text-muted-foreground">Falta pagar · {formatCurrency(paidSoFar)} já pago de {formatCurrency(inv.total)}</p>
+          <AmountHeroNote>Falta pagar · {formatCurrency(paidSoFar)} já pago de {formatCurrency(inv.total)}</AmountHeroNote>
         )}
-        {!!inv.prepaid && (
-          <p className="text-footnote text-muted-foreground">{formatCurrency(inv.prepaid)} já pago antes</p>
-        )}
-      </div>
+        {!!inv.prepaid && <AmountHeroNote>{formatCurrency(inv.prepaid)} já pago antes</AmountHeroNote>}
+      </AmountHero>
 
       {inv.paidAt ? (
         <ListGroup footer={`Paga em ${formatDate(inv.paidAt)}.`}>

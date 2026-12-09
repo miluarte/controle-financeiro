@@ -58,7 +58,7 @@ export function CardsStep() {
       {cards.length > 0 && (
         <ListGroup header="Cadastrados">
           {cards.map(c => (
-            <ListRow key={c.id} leading={<CardPreview name="" finish={c.finish} size="sm" className="w-11" />}
+            <ListRow key={c.id} leading={<CardPreview name="" finish={c.finish} size="row" />}
               title={walletLabel(c)}
               subtitle={c.type === 'credit' ? `Crédito · fecha dia ${c.closingDay} · vence dia ${c.dueDay}` : 'Débito'} />
           ))}

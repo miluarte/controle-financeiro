@@ -13,9 +13,11 @@ import { useMonth } from '@/hooks/use-month'
 import { subscriptionCost } from '@/lib/advanced'
 import { formatCurrency } from '@/lib/utils'
 import { LoadingBlock } from '@/components/shared/loading-dots'
+import { EmptyState } from '@/components/shared/empty-state'
 import { subscriptionsApi } from '@/lib/api/advanced'
 import { useConfirmDelete } from '@/components/ios/use-delete-action'
 import { Money } from '@/components/shared/money'
+import { RowValue } from '@/components/ios/row-value'
 
 // Custo por uso de cada assinatura no mês, e quanto sairia pagando avulso.
 export default function SubscriptionsPage() {
@@ -38,10 +40,7 @@ export default function SubscriptionsPage() {
         {loading ? (
           <LoadingBlock />
         ) : subscriptions.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-headline">Nenhuma assinatura</p>
-            <p className="text-subheadline text-muted-foreground">Toque no + para criar</p>
-          </div>
+          <EmptyState variant="block" title="Nenhuma assinatura">Toque no + para criar</EmptyState>
         ) : (
           <ListGroup header="Custo por uso no mês">
             {subscriptions.map(s => {
@@ -55,7 +54,7 @@ export default function SubscriptionsPage() {
                   trailing={
                     c.costPerUse != null
                       ? <Money cents={c.costPerUse} tone={c.loss != null && c.loss > 0 ? 'danger' : 'default'} />
-                      : <span className="text-body font-semibold text-foreground">Sem uso</span>
+                      : <RowValue weight="semibold">Sem uso</RowValue>
                   } />
               )
             })}

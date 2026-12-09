@@ -24,6 +24,7 @@ import type { Settlement, SharedDebt, Wallet } from '@/lib/types'
 import { formatCurrency, formatDate, monthName, walletLabel } from '@/lib/utils'
 import { Money } from '@/components/shared/money'
 import { EmptyState } from '@/components/shared/empty-state'
+import { SubtitleWithBadge } from '@/components/ios/subtitle-with-badge'
 
 // Uma pessoa da família: o que eu repasso nos cartões dela e o que ela me deve nos meus, fatura por fatura,
 // e os Pix divididos entre nós (quem pagou e quem deve). "Ver fatura geral" junta tudo numa fatura só.
@@ -61,13 +62,10 @@ export default function PersonCardsPage() {
       leading={<TokenIcon icon="credit-card" color="gray" />}
       title={walletLabel(i.wallet)}
       subtitle={
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate">
-            Vence {formatDate(i.debt.dueDate).slice(0, 5)}
-            {i.debt.open > 0 && i.debt.settled > 0 && ` · ${formatCurrency(i.debt.settled)} acertado`}
-          </span>
-          <InvoiceStatus debt={i.debt} kind={kind} />
-        </span>
+        <SubtitleWithBadge badge={<InvoiceStatus debt={i.debt} kind={kind} />}>
+          Vence {formatDate(i.debt.dueDate).slice(0, 5)}
+          {i.debt.open > 0 && i.debt.settled > 0 && ` · ${formatCurrency(i.debt.settled)} acertado`}
+        </SubtitleWithBadge>
       }
       trailing={
         <Money cents={due(i.debt, kind) > 0 ? due(i.debt, kind) : i.debt.open > 0 ? i.debt.open : i.debt.total} tone={kind === 'receive' && i.debt.open > 0 ? 'success' : 'default'} />
@@ -83,13 +81,10 @@ export default function PersonCardsPage() {
       leading={<TokenIcon icon="wallet" color="gray" />}
       title={d.place ?? 'Gasto'}
       subtitle={
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate">
-            {formatDate(d.date).slice(0, 5)} · Pix de {formatCurrency(d.total)}
-            {d.open > 0 && d.settled > 0 && ` · ${formatCurrency(d.settled)} acertado`}
-          </span>
-          <PixStatus debt={d} kind={kind} />
-        </span>
+        <SubtitleWithBadge badge={<PixStatus debt={d} kind={kind} />}>
+          {formatDate(d.date).slice(0, 5)} · Pix de {formatCurrency(d.total)}
+          {d.open > 0 && d.settled > 0 && ` · ${formatCurrency(d.settled)} acertado`}
+        </SubtitleWithBadge>
       }
       trailing={
         <Money cents={due(d, kind) > 0 ? due(d, kind) : d.open > 0 ? d.open : d.part} tone={kind === 'receive' && d.open > 0 ? 'success' : 'default'} />

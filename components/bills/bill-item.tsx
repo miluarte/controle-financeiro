@@ -2,6 +2,7 @@ import { DueBadge } from '@/components/bills/due-badge'
 import { ItemRow } from '@/components/ios/item-row'
 import type { BillOccurrence, Category } from '@/lib/types'
 import { formatDate, installmentLabel } from '@/lib/utils'
+import { SubtitleWithBadge } from '@/components/ios/subtitle-with-badge'
 
 // Conta fixa do mês em Contas > Fixas (mesmo item das transações, ItemRow).
 // bill: gasto fixo a pagar (vencimento, destinatário, selo). card: fixa cobrada no cartão (valor só informativo).
@@ -20,10 +21,9 @@ export function BillItem({ occurrence: o, category, kind, cardName, onClick, onD
   const day = formatDate(o.dueDate).slice(0, 5)
   const to = o.bill.recipient ? ` · Para ${o.bill.recipient.name}` : ''
   const subtitle = kind === 'card' ? `Dia ${day} · ${cardName ?? 'cartão'}` : (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <span className="truncate">{kind === 'income' ? `Dia ${day}` : `Vence ${day}${to}`}</span>
-      <DueBadge dueDate={o.dueDate} paid={!!o.paidAt} income={kind === 'income'} />
-    </span>
+    <SubtitleWithBadge badge={<DueBadge dueDate={o.dueDate} paid={!!o.paidAt} income={kind === 'income'} />}>
+      {kind === 'income' ? `Dia ${day}` : `Vence ${day}${to}`}
+    </SubtitleWithBadge>
   )
   return (
     <ItemRow

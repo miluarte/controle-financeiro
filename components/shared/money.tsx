@@ -17,6 +17,8 @@ const moneyVariants = cva('tabular-nums', {
       display: 'text-large-title font-bold', // valor principal de uma folha (fatura, acerto)
       title: 'text-title1 font-bold', // valor principal de um card (saldo, gasto do mês)
       headline: 'text-headline', // números de resumo (dt/dd)
+      headlineStrong: 'text-headline font-bold', // total no centro da rosca pequena
+      summary: 'text-subheadline font-semibold', // linhas de resumo dentro de um card (Total, Pago, parte de cada pessoa)
       row: 'text-body font-semibold', // valor à direita de uma linha de lista
       rowRegular: 'text-body', // valor secundário de uma linha (parte, detalhe)
       item: 'text-subheadline font-bold', // valor do item de lançamento e dos totais do card de saldo

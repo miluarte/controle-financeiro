@@ -4,6 +4,7 @@ import { ItemRow } from '@/components/ios/item-row'
 import { Money } from '@/components/shared/money'
 import type { PersonGroup } from '@/hooks/use-card-invoices'
 import { InvoiceStatus, PixStatus } from './invoice-status'
+import { SubtitleWithBadge } from '@/components/ios/subtitle-with-badge'
 
 // Uma pessoa em Contas (Repassar / A receber): soma das faturas de todos os cartões dela (ou meus, no caso de quem me deve)
 // e dos Pix divididos com ela. O valor em destaque é só o do mês escolhido; o que ficou em aberto de meses anteriores
@@ -19,19 +20,15 @@ export function PersonRow({ group: g, kind, month, onClick }: { group: PersonGro
     const cards = new Set(g.invoices.map(i => i.wallet.id)).size
     const what = cards === 1 ? '1 cartão' : `${cards} cartões`
     subtitle = (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate">{what}{pix ? ` · ${pix}` : ''}</span>
-        {next && <InvoiceStatus debt={next.debt} kind={kind} />}
-      </span>
+      <SubtitleWithBadge badge={next && <InvoiceStatus debt={next.debt} kind={kind} />}>
+        {what}{pix ? ` · ${pix}` : ''}
+      </SubtitleWithBadge>
     )
   } else {
     const ofMonth = g.pix.filter(d => d.date.slice(0, 7) === month)
     const next = ofMonth.find(d => d.open > 0) ?? ofMonth[ofMonth.length - 1]
     subtitle = (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate">{pix}</span>
-        {next && <PixStatus debt={next} kind={kind} />}
-      </span>
+      <SubtitleWithBadge badge={next && <PixStatus debt={next} kind={kind} />}>{pix}</SubtitleWithBadge>
     )
   }
   return (

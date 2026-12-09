@@ -11,6 +11,7 @@ import { PickerRow } from '@/components/shared/picker-row'
 import { discountAmount, discountError, discountLabel, discountShare, type Discount, type DiscountKind, type DiscountValue } from '@/lib/discount'
 import { formatCurrency } from '@/lib/utils'
 import { Money } from '@/components/shared/money'
+import { RowValue } from '@/components/ios/row-value'
 
 // "Teve desconto?" no gasto: em porcentagem ou em reais, abatido do valor da compra.
 // gross: total da compra sem desconto (na parcelada, todas as parcelas).
@@ -80,7 +81,7 @@ export function DiscountSummary({ discount, parts, nameOf, installments }: {
   return (
     <ListGroup footer={footer}>
       <ListRow title="Desconto"
-        trailing={<span className="text-body tabular-nums text-foreground">{discountLabel(discount, formatCurrency)}</span>} />
+        trailing={<RowValue>{discountLabel(discount, formatCurrency)}</RowValue>} />
       {parts && nameOf && parts.length > 1 && parts.map(p => (
         <ListRow key={p.user_id} title={nameOf(p.user_id)}
           trailing={<Money cents={discountShare(discount, p.user_id, Number(p.amount), sum)} size="rowRegular" />} />

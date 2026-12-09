@@ -33,26 +33,13 @@ export function ModalSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" showCloseButton={false} className="gap-0">
-        <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3 pt-1 pb-2">
-          <SheetCloseButton />
-          <SheetTitle className="text-headline font-semibold">{title}</SheetTitle>
-          {onDelete ? (
-            <Button type="button" variant="plain-destructive" size="nav" className="justify-self-end" onClick={onDelete}>
-              {deleteLabel}
-            </Button>
-          ) : onAction && actionLabel ? (
-            <GlassButton type="button" size="capsule" tone="prominent"
-              className="justify-self-end font-semibold" disabled={actionDisabled} onClick={onAction}>
-              {actionLabel}
-            </GlassButton>
-          ) : formId && actionLabel ? (
-            <GlassButton type="submit" form={formId} size="capsule" tone="prominent"
-              className="justify-self-end font-semibold" disabled={actionDisabled}>
-              {actionLabel}
-            </GlassButton>
-          ) : <span />}
-        </div>
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pt-2 pb-6">
+        <ModalSheetBar title={title} action={
+          onDelete ? <ModalSheetDelete label={deleteLabel} onClick={onDelete} />
+          : onAction && actionLabel ? <ModalSheetAction disabled={actionDisabled} onClick={onAction}>{actionLabel}</ModalSheetAction>
+          : formId && actionLabel ? <ModalSheetAction type="submit" form={formId} disabled={actionDisabled}>{actionLabel}</ModalSheetAction>
+          : undefined
+        } />
+        <ModalSheetBody>
           {children}
           {saveBelow && (
             <ButtonRow>
@@ -64,8 +51,39 @@ export function ModalSheet({
               <Button type="submit" form={formId} size="lg" disabled={actionDisabled}>{actionLabel}</Button>
             </ButtonRow>
           )}
-        </div>
+        </ModalSheetBody>
       </SheetContent>
     </Sheet>
   )
+}
+
+// Barra do topo da folha modal (iOS 26): fechar (só o X) | título | ação. Usada pelo ModalSheet e
+// por folhas com formulário próprio (QuickAddSheet), para as duas terem a mesma barra.
+export function ModalSheetBar({ title, action, closeLabel }: { title: React.ReactNode; action?: React.ReactNode; closeLabel?: string }) {
+  return (
+    <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3 pt-1 pb-2">
+      <SheetCloseButton label={closeLabel} />
+      <SheetTitle className="text-headline font-semibold">{title}</SheetTitle>
+      {action ?? <span />}
+    </div>
+  )
+}
+
+// Ação principal da barra: cápsula preenchida na cor principal.
+export function ModalSheetAction({ type = 'button', ...props }: Omit<React.ComponentProps<typeof GlassButton>, 'size' | 'tone' | 'className'>) {
+  return <GlassButton type={type} size="capsule" tone="prominent" className="justify-self-end font-semibold" {...props} />
+}
+
+// Excluir/Descartar da barra: texto vermelho discreto.
+export function ModalSheetDelete({ label = 'Excluir', onClick }: { label?: string; onClick: () => void }) {
+  return (
+    <Button type="button" variant="plain-destructive" size="nav" className="justify-self-end" onClick={onClick}>
+      {label}
+    </Button>
+  )
+}
+
+// Conteúdo rolável da folha modal, abaixo da barra.
+export function ModalSheetBody({ children }: { children: React.ReactNode }) {
+  return <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pt-2 pb-6">{children}</div>
 }
