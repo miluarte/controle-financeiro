@@ -54,6 +54,7 @@ export function toCategory(r: Row): Category {
     sortOrder: num(r.sort_order),
     active: !!r.active,
     parentId: r.parent_id ?? null,
+    spendCaps: Array.isArray(r.spend_caps) ? r.spend_caps : [],
   }
 }
 

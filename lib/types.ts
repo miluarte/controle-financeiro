@@ -48,6 +48,15 @@ export interface Category {
   sortOrder: number
   active: boolean
   parentId: string | null // subcategoria: id da principal
+  spendCaps: SpendCap[] // tetos de gasto (ex.: reembolso do estudo); vazio quando não tem
+}
+
+// Teto de gasto da categoria: valor em centavos por unidade ("dia por pessoa", "trecho"),
+// com um rótulo opcional; só rótulo é uma regra sem valor ("Reembolso só com nota fiscal").
+export interface SpendCap {
+  label?: string
+  amount?: number
+  per?: string
 }
 
 export type TransactionType =
