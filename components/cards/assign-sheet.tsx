@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ListGroup } from '@/components/ios/list-group'
@@ -25,7 +26,7 @@ export function AssignSheet({
     if (!transaction) return
     setError(null)
     try { await familyApi.assignPurchase(transaction.id, userId); await refresh(); onClose(); feedback.done('Salvo') }
-    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível alterar.') }
+    catch (err) { setError(errorMessage(err, 'Não foi possível alterar.')) }
   }
 
   return (

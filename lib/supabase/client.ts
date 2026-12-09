@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { toAppError } from '@/lib/errors'
 
 // URL e chave publicável do Supabase são públicas por design (vão pro bundle do
 // navegador de qualquer forma). A segurança dos dados vem do RLS no banco:
@@ -19,9 +20,9 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true },
 })
 
-// Lança o erro do Supabase como Error comum, pra que os hooks/forms continuem
-// tratando falha do mesmo jeito que tratavam com o Apps Script.
+// Lança o erro do Supabase como Error comum, já com a mensagem em português (lib/errors.ts);
+// o erro original fica em cause.
 export function unwrap<T>(res: { data: T; error: { message: string } | null }): NonNullable<T> {
-  if (res.error) throw new Error(res.error.message)
+  if (res.error) throw toAppError(res.error)
   return res.data as NonNullable<T>
 }

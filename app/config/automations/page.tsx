@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import useSWR from 'swr'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,7 @@ export default function AutomationsPage() {
   async function create() {
     setError(null)
     try { setToken(await automationsApi.createToken()); await mutate(); feedback.done('Token gerado') }
-    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível gerar.') }
+    catch (err) { setError(errorMessage(err, 'Não foi possível gerar.')) }
   }
 
   const tokenText = token ?? 'seu token'

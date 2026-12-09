@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useEffect, useRef, useState } from 'react'
 import { ProgressButton } from '@/components/shared/progress-button'
 import { CameraLinearIcon, CheckCircleLinearIcon } from '@solar-icons/react'
@@ -53,7 +54,7 @@ export function ReceiptScanButton({ onRead, onSave, initialFile = null }: {
       if (onSave) {
         setStatus('Salvando a nota…')
         try { await onSave(image); ok = true } catch {
-          setError('Não foi possível salvar a foto da nota.')
+          setError('Não foi possível salvar a foto da nota. Tente de novo.')
           posthog.logger.warn('receipt_image_save_failed')
         }
       }
@@ -68,7 +69,7 @@ export function ReceiptScanButton({ onRead, onSave, initialFile = null }: {
           : 'receipt_read_failed',
       })
       setError(err instanceof Error && err.message !== 'gemini-timeout'
-        ? `Não foi possível ler a nota: ${err.message}`
+        ? errorMessage(err, 'Não foi possível ler a nota. Tente de novo ou digite os dados.')
         : 'Não foi possível ler a nota. Tente de novo ou digite os dados.')
     } finally {
       clearInterval(tick)

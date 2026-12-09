@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -103,7 +104,7 @@ function Form({ place, firstName, onDone }: { place: Place | null; firstName: st
       await refresh()
       onDone()
       feedback.done('Local salvo')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
   }
 
   return (

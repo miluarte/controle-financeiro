@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { PickerRow } from '@/components/shared/picker-row'
 import { FormRow } from '@/components/ios/form-row'
@@ -59,7 +60,7 @@ function Form({ card, debts, onSaving, onDone }: {
     try {
       await familyApi.reportSettlement(card.id, ref, amount, walletId, date)
       await refresh(); onDone(); feedback.done('Acerto informado')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível informar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível informar.')) }
     finally { setSaving(false); onSaving(false) }
   }
 

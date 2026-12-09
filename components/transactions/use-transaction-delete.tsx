@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { ActionSheet } from '@/components/ios/action-sheet'
 import { useRefresh } from '@/hooks/use-refresh'
@@ -40,7 +41,7 @@ export function useTransactionDelete(onDone?: () => void) {
         : undefined
       feedback.done(all ? 'Compra excluída' : t.installmentGroupId ? 'Parcela excluída' : 'Excluído', undo)
     } catch (err) {
-      feedback.error(err instanceof Error ? err.message : 'Não foi possível excluir.')
+      feedback.error(errorMessage(err, 'Não foi possível excluir.'))
     }
   }
 

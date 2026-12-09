@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useMemo, useState } from 'react'
 import { ListGroup } from '@/components/ios/list-group'
 import { ListRow } from '@/components/ios/list-row'
@@ -68,7 +69,7 @@ function Flow({ step, setStep, onDone }: { step: number; setStep: (n: number) =>
     try {
       await Promise.all(changes.map(g => analysisApi.setGoal(userId!, g.row.category.id, month, g.value && g.value > 0 ? g.value : null)))
       await refresh(); onDone(); feedback.done('Metas salvas')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
   }
 
   async function saveIncome() {

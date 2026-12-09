@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { useRefresh } from '@/hooks/use-refresh'
 import { feedback } from '@/lib/feedback'
@@ -24,7 +25,7 @@ export function useDeleteAction({ title, label = 'Excluir', done, remove, onDone
         label, destructive: true,
         onSelect: async () => {
           try { await remove(); await refresh(); onDone(); feedback.done(doneText(label, done)) }
-          catch (err) { feedback.error(err instanceof Error ? err.message : 'Não foi possível excluir.') }
+          catch (err) { feedback.error(errorMessage(err, 'Não foi possível excluir.')) }
         },
       }]} />
   )
@@ -42,7 +43,7 @@ export function useConfirmDelete() {
         label: req.label ?? 'Excluir', destructive: req.destructive ?? true,
         onSelect: async () => {
           try { await req.remove(); await refresh(); if (req.done !== null) feedback.done(doneText(req.label ?? 'Excluir', req.done ?? undefined)) }
-          catch (err) { feedback.error(err instanceof Error ? err.message : 'Não foi possível excluir.') }
+          catch (err) { feedback.error(errorMessage(err, 'Não foi possível excluir.')) }
         },
       }] : []} />
   )

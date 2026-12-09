@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { WalletPicker } from '@/components/shared/wallet-picker'
 import { FormRow } from '@/components/ios/form-row'
@@ -40,7 +41,7 @@ export function ChooseCardSheet({ transaction: t, buyer, open, onOpenChange }: {
       onOpenChange(false)
       feedback.done('Cartão definido')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setError(errorMessage(err, 'Não foi possível salvar.'))
     } finally {
       setBusy(false)
     }

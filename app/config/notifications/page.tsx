@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { Button } from '@/components/ui/button'
@@ -52,7 +53,7 @@ export default function NotificationsPage() {
       const next = await pushState()
       setState(next)
       feedback.done(next === 'on' ? 'Avisos ligados' : 'Avisos desligados')
-    } catch (err) { setMessage(err instanceof Error ? err.message : 'Não foi possível ativar.') }
+    } catch (err) { setMessage(errorMessage(err, 'Não foi possível ativar.')) }
     finally { setBusy(false) }
   }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { AUTH_LINK_ERROR, supabase } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
@@ -17,12 +18,6 @@ const GOOGLE_LOGIN = false
 
 // reset: pedir o link de redefinir senha por e-mail
 type Mode = 'signin' | 'signup' | 'reset'
-
-const ERROR_PT: Record<string, string> = {
-  'Invalid login credentials': 'E-mail ou senha incorretos.',
-  'Email not confirmed': 'Confirme seu e-mail pelo link que enviamos antes de entrar.',
-  'User already registered': 'Já existe uma conta com este e-mail. Use Entrar.',
-}
 
 // onCancel: aberta pelo "Adicionar conta", volta para a conta atual
 export function AuthForm({ onCancel }: { onCancel?: () => void } = {}) {
@@ -62,8 +57,7 @@ export function AuthForm({ onCancel }: { onCancel?: () => void } = {}) {
         }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Erro ao entrar'
-      setError(ERROR_PT[message] ?? message)
+      setError(errorMessage(err, 'Não foi possível entrar.'))
     } finally {
       setSubmitting(false)
     }

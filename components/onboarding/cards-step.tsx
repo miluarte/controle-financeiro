@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { CardLinearIcon } from '@solar-icons/react'
 import { Button } from '@/components/ui/button'
@@ -49,7 +50,7 @@ export function CardsStep() {
       if (kinds.has('debit')) await walletsApi.create({ ...base, type: 'debit', closingDay: null, dueDay: null })
       setInstitutionId(''); setLast4('')
       await refresh()
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível adicionar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível adicionar.')) }
   }
 
   return (

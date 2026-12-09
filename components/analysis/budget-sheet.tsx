@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { ModalSheet } from '@/components/ios/modal-sheet'
 import { CurrencyInput } from '@/components/shared/currency-input'
@@ -33,7 +34,7 @@ function Form({ month, current, onDone }: { month: string; current: number | nul
     try {
       await analysisApi.setBudget(session!.user.id, month, value)
       await refresh(); onDone(); feedback.done('Orçamento salvo')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    } catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
   }
 
   return (

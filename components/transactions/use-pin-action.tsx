@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import useSWR from 'swr'
 import { PinBoldIcon, PinLinearIcon } from '@solar-icons/react'
@@ -24,7 +25,7 @@ export function usePinAction() {
 
   async function pin(t: Transaction) {
     try { await transactionsApi.pin(t.id); await refresh(); feedback.done('Gasto fixado') }
-    catch (err) { feedback.error(err instanceof Error ? err.message : 'Não foi possível fixar.') }
+    catch (err) { feedback.error(errorMessage(err, 'Não foi possível fixar.')) }
   }
 
   // ação do deslizar (só gasto à vista confirmado; parcelada não vira gasto fixo)
@@ -42,7 +43,7 @@ export function usePinAction() {
         label: 'Desafixar', destructive: true,
         onSelect: async () => {
           try { await billsApi.endSeries(unpinning.billId!, addMonths(currentMonth(), 1)); await refresh(); feedback.done('Gasto desafixado') }
-          catch (err) { feedback.error(err instanceof Error ? err.message : 'Não foi possível desafixar.') }
+          catch (err) { feedback.error(errorMessage(err, 'Não foi possível desafixar.')) }
         },
       }] : []} />
   )

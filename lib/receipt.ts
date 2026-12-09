@@ -1,3 +1,4 @@
+import { throwIf } from '@/lib/errors'
 import type { Wallet } from './types'
 import { supabase } from './supabase/client'
 import { parseCents, todayIso } from './utils'
@@ -204,14 +205,14 @@ const draftPath = (userId: string) => `${userId}/rascunho.jpg`
 
 export async function saveReceiptDraft(userId: string, image: Blob): Promise<void> {
   const { error } = await supabase.storage.from('receipts').upload(draftPath(userId), image, { contentType: 'image/jpeg', upsert: true })
-  if (error) throw new Error(error.message)
+  throwIf(error)
 }
 
 // Ao registrar o gasto, o rascunho ganha um nome definitivo (a próxima leitura não o substitui).
 export async function commitReceiptDraft(userId: string): Promise<string> {
   const path = `${userId}/${crypto.randomUUID()}.jpg`
   const { error } = await supabase.storage.from('receipts').move(draftPath(userId), path)
-  if (error) throw new Error(error.message)
+  throwIf(error)
   return path
 }
 

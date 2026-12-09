@@ -1,3 +1,4 @@
+import { throwIf } from '@/lib/errors'
 import type { Place, PlaceName } from '../types'
 import { supabase, unwrap } from '../supabase/client'
 
@@ -31,7 +32,7 @@ export const placesApi = {
       p_id: p.id, p_nickname: p.nickname, p_address: p.address, p_names: p.names,
       p_maps_url: p.mapsUrl, p_latitude: p.latitude, p_longitude: p.longitude, p_category_id: p.categoryId, p_online: p.online,
     })
-    if (error) throw new Error(error.message)
+    throwIf(error)
     return data as string
   },
 

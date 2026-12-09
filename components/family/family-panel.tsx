@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { CopyLinearIcon, RefreshLinearIcon } from '@solar-icons/react'
 import { Badge } from '@/components/ui/badge'
@@ -40,7 +41,7 @@ export function FamilyPanel({ family, isAdmin }: { family: Family; isAdmin: bool
       if (event) posthog.capture(event, { approval_path: 'family_panel' })
       feedback.done(done)
     }
-    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível concluir.') }
+    catch (err) { setError(errorMessage(err, 'Não foi possível concluir.')) }
   }
 
   async function share() {

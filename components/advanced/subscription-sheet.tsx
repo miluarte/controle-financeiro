@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { FormRow } from '@/components/ios/form-row'
@@ -51,7 +52,7 @@ function SubscriptionForm({ subscription, month, usedDays, onDone }: {
       if (captureSave) posthog.capture('subscription_saved', { action: subscription ? 'updated' : 'created', has_unit_price: unit > 0 })
       if (close) onDone(); if (done) feedback.done(done)
     }
-    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar.') }
+    catch (err) { setError(errorMessage(err, 'Não foi possível salvar.')) }
   }
 
   function save(e: React.FormEvent) {

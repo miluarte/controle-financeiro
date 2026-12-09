@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from '@/lib/errors'
 import { useEffect, useState } from 'react'
 import { ListGroup } from '@/components/ios/list-group'
 import { ListRow } from '@/components/ios/list-row'
@@ -42,7 +43,7 @@ export function AccountsGroup() {
       await switchAccount(account.userId)
     } catch (err) {
       setSwitching(null)
-      feedback.error(err instanceof Error ? err.message : 'Não foi possível trocar de conta.')
+      feedback.error(errorMessage(err, 'Não foi possível trocar de conta.'))
       if (err instanceof SessionExpiredError) setAdding(true)
     }
   }
