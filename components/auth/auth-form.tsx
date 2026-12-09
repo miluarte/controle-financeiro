@@ -24,7 +24,8 @@ const ERROR_PT: Record<string, string> = {
   'User already registered': 'Já existe uma conta com este e-mail. Use Entrar.',
 }
 
-export function AuthForm() {
+// onCancel: aberta pelo "Adicionar conta", volta para a conta atual
+export function AuthForm({ onCancel }: { onCancel?: () => void } = {}) {
   const [mode, setMode] = useState<Mode>('signin')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -145,6 +146,9 @@ export function AuthForm() {
         )}
         {mode === 'reset' && (
           <Button type="button" variant="plain" className="w-full" onClick={() => changeMode('signin')}>Voltar</Button>
+        )}
+        {onCancel && mode !== 'reset' && (
+          <Button type="button" variant="plain" className="w-full" onClick={onCancel}>Cancelar</Button>
         )}
       </form>
 
