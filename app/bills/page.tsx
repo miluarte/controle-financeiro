@@ -20,6 +20,7 @@ import { useBillDelete } from '@/components/bills/use-bill-delete'
 import { QuickAddSheet } from '@/components/transactions/quick-add-sheet'
 import { Money } from '@/components/shared/money'
 import { HideValuesButton } from '@/components/home/hide-values-button'
+import { SearchButton } from '@/components/shared/search-button'
 import { HideValuesScope } from '@/components/home/hide-values-scope'
 import { displayCategoryMap } from '@/lib/categories'
 
@@ -60,7 +61,7 @@ export default function BillsPage() {
       {del.sheet}
       {/* olho do topo fechado: oculta todos os valores da aba (as folhas abertas daqui ficam fora) */}
       <HideValuesScope>
-      <LargeTitleHeader title="Contas" actions={<HideValuesButton tone="glass" />} />
+      <LargeTitleHeader title="Contas" actions={<><SearchButton tone="glass" /><HideValuesButton tone="glass" /></>} />
       <div className="space-y-7 px-4 pt-2">
         <SegmentedControl aria-label="Visão" value={view} onChange={setView}
           options={[{ value: 'cards', label: 'Todas' }, { value: 'fixed', label: 'Fixas' }]} />
