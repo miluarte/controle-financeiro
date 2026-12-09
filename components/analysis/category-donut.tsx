@@ -59,7 +59,7 @@ export function CategoryDonut({ slices, total, caption, size, onOpen }: Category
   const center = (
     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-[18%] text-center">
       {active && <span className="max-w-full truncate text-subheadline text-muted-foreground">{active.name}</span>}
-      <Money as="span" size={size === 'lg' ? 'title' : 'headline'} className="max-w-full truncate font-bold" cents={active ? active.total : total} />
+      <Money as="span" size={size === 'lg' ? 'title' : 'headlineStrong'} className="max-w-full truncate" cents={active ? active.total : total} />
       <span className="max-w-full truncate text-subheadline text-muted-foreground">
         {active && sum ? `${Math.round((active.total / sum) * 100)}% dos gastos` : caption}
       </span>

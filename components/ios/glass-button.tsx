@@ -11,6 +11,8 @@ const glassButtonVariants = cva(
     variants: {
       size: {
         icon: 'size-11 [&_svg]:size-6',
+        // mesmo círculo com seta menor (anterior/próxima)
+        'icon-arrow': 'size-11 [&_svg]:size-5',
         'icon-sm': 'size-9 [&_svg]:size-5',
         capsule: 'h-11 px-4 text-body font-medium',
       },

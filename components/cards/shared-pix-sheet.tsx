@@ -17,6 +17,7 @@ import type { SharedDebt } from '@/lib/types'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { SharedSettlementSheet } from './shared-settlement-sheet'
 import { Money } from '@/components/shared/money'
+import { AmountHero, AmountHeroNote } from '@/components/shared/amount-hero'
 
 // Um Pix dividido com uma pessoa: quanto falta, a parte de cada um e o acerto.
 // Quem deve informa o acerto; quem pagou registra o que recebeu de quem não tem o app.
@@ -61,18 +62,15 @@ function Body({ debt, me, onPay }: { debt: SharedDebt; me: string; onPay: () => 
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <Money as="p" size="display" cents={paid ? debt.part : owe && left > 0 ? left : debt.open} />
-        <p className="text-subheadline text-muted-foreground">
-          {owe ? (paid ? `Acertado com ${payer}` : `Você deve a ${payer}`) : (paid ? `${debtor} acertou` : `${debtor} te deve`)}
-        </p>
+      <AmountHero cents={paid ? debt.part : owe && left > 0 ? left : debt.open}
+        caption={owe ? (paid ? `Acertado com ${payer}` : `Você deve a ${payer}`) : (paid ? `${debtor} acertou` : `${debtor} te deve`)}>
         {!paid && debt.reported > 0 && (
           <Badge variant="warning" className="mt-2">{owe ? 'Aguardando confirmação' : 'Para confirmar'}</Badge>
         )}
         {!paid && debt.settled > 0 && (
-          <p className="text-footnote text-muted-foreground">{formatCurrency(debt.settled)} já acertado de {formatCurrency(debt.part)}</p>
+          <AmountHeroNote>{formatCurrency(debt.settled)} já acertado de {formatCurrency(debt.part)}</AmountHeroNote>
         )}
-      </div>
+      </AmountHero>
 
       {owe && !paid && left > 0 && (
         <Button size="lg" className="w-full" onClick={onPay}>Informar acerto</Button>

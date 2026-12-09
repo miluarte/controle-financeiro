@@ -9,6 +9,7 @@ import { ModalSheet } from '@/components/ios/modal-sheet'
 import { EmptyState } from '@/components/shared/empty-state'
 import { LoadingBlock } from '@/components/shared/loading-dots'
 import { Money } from '@/components/shared/money'
+import { AmountHero, AmountHeroNote } from '@/components/shared/amount-hero'
 import { TransactionItem } from '@/components/transactions/transaction-item'
 import { useCategories } from '@/hooks/use-categories'
 import { useProfile } from '@/hooks/use-profile'
@@ -117,15 +118,11 @@ function Body({ personId, name, month, owe, receive }: Omit<Props, 'open' | 'onO
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <Money as="p" size="display" cents={Math.abs(balance)} />
-        <p className="text-subheadline text-muted-foreground">{balanceText}</p>
+      <AmountHero cents={Math.abs(balance)} caption={balanceText}>
         {oweOpen > 0 && receiveOpen > 0 && (
-          <p className="text-footnote text-muted-foreground">
-            {name} deve {formatCurrency(receiveOpen)} · você deve {formatCurrency(oweOpen)}
-          </p>
+          <AmountHeroNote>{name} deve {formatCurrency(receiveOpen)} · você deve {formatCurrency(oweOpen)}</AmountHeroNote>
         )}
-      </div>
+      </AmountHero>
 
       <Button size="lg" variant="secondary" className="w-full" disabled={exporting} onClick={exportPdf}>Exportar PDF</Button>
 

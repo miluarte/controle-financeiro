@@ -179,7 +179,7 @@ function Form({ wallet, onDone }: { wallet: OwnWallet | null; onDone: () => void
         <li className="flex flex-wrap gap-2 p-3">
           {WALLET_FINISHES.map(f => (
             <ChoiceChip key={f.value} selected={finish === f.value} onClick={() => setFinish(f.value)} className="pl-1.5">
-              <CardPreview name="" finish={f.value} size="sm" className="w-7" />
+              <CardPreview name="" finish={f.value} size="chip" />
               {f.label}
             </ChoiceChip>
           ))}

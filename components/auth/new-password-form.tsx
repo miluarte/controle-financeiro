@@ -6,7 +6,7 @@ import { feedback } from '@/lib/feedback'
 import { useSession } from '@/hooks/use-session'
 import { Button } from '@/components/ui/button'
 import { ListGroup } from '@/components/ios/list-group'
-import { AppLogo } from '@/components/shared/app-logo'
+import { AuthScreen } from './auth-screen'
 import { authErrorPt, checkNewPassword, MIN_PASSWORD, NewPasswordRows } from './new-password-rows'
 import { FormError } from '@/components/shared/form-error'
 
@@ -36,11 +36,7 @@ export function NewPasswordForm() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col justify-center px-4 lg:mx-auto lg:w-full lg:max-w-sm pt-safe-top pb-safe-bottom">
-      <div className="mb-8 flex flex-col items-center gap-3 text-center">
-        <AppLogo size="lg" />
-        <h1 className="text-title1 font-bold">Nova senha</h1>
-      </div>
+    <AuthScreen title="Nova senha">
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <ListGroup footer={`Pelo menos ${MIN_PASSWORD} caracteres.`}>
@@ -54,6 +50,6 @@ export function NewPasswordForm() {
         </Button>
         <Button type="button" variant="plain" className="w-full" onClick={cancel}>Cancelar</Button>
       </form>
-    </div>
+    </AuthScreen>
   )
 }

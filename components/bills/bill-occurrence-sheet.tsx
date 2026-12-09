@@ -17,7 +17,7 @@ import { formatDate, todayIso } from '@/lib/utils'
 import { DateField } from '@/components/shared/date-field'
 import { feedback } from '@/lib/feedback'
 import { useBillDelete } from './use-bill-delete'
-import { Money } from '@/components/shared/money'
+import { AmountHero, AmountHeroNote } from '@/components/shared/amount-hero'
 import { FormError } from '@/components/shared/form-error'
 import { Note } from '@/components/shared/note'
 
@@ -67,11 +67,9 @@ function Body({ o, onDone, onEdit }: { o: BillOccurrence; onDone: () => void; on
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <Money as="p" size="display" cents={o.amount} />
-        <p className="text-subheadline text-muted-foreground">{income ? 'Receber em' : 'Vence'} {formatDate(o.dueDate)} · {installment}</p>
-        {o.bill.recipient && <p className="truncate text-subheadline text-muted-foreground">Para {o.bill.recipient.name}</p>}
-      </div>
+      <AmountHero cents={o.amount} caption={`${income ? 'Receber em' : 'Vence'} ${formatDate(o.dueDate)} · ${installment}`}>
+        {o.bill.recipient && <AmountHeroNote size="caption">Para {o.bill.recipient.name}</AmountHeroNote>}
+      </AmountHero>
 
       {o.bill.onCard ? (
         <Note>

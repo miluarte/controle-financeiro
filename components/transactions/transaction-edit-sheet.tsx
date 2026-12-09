@@ -35,6 +35,7 @@ import { discountData, discountError, discountOf, discountValueOf, discountAmoun
 import { DiscountGroup, DiscountSummary } from './discount-group'
 import { Money } from '@/components/shared/money'
 import { FormError } from '@/components/shared/form-error'
+import { RowValue } from '@/components/ios/row-value'
 
 // TRA-6: abrir, editar e excluir um lançamento.
 // onAssign: titular de cartão compartilhado troca de quem é a compra (linha "De quem é").
@@ -199,11 +200,11 @@ function EditForm({ t, onDone, onAssign }: { t: Transaction; onDone: () => void;
           <SenderRows id="edit-sender" label={t.type === 'income' ? 'Remetente' : 'Destinatário'} value={sender} onChange={setSender} people={people} me={me} />
         )}
         {!split && !mine && !onAssign && (
-          <ListRow title="De quem é" trailing={<span className="text-body text-foreground">{nameOf(t.owner)}</span>} />
+          <ListRow title="De quem é" trailing={<RowValue>{nameOf(t.owner)}</RowValue>} />
         )}
         {!split && onAssign && (
           <ListRow title="De quem é" chevron onClick={() => onAssign(t)}
-            trailing={<span className="text-body text-foreground">{nameOf(t.owner)}</span>} />
+            trailing={<RowValue>{nameOf(t.owner)}</RowValue>} />
         )}
       </ListGroup>
 
@@ -223,7 +224,7 @@ function EditForm({ t, onDone, onAssign }: { t: Transaction; onDone: () => void;
       {/* gasto dividido (Pix, débito, dinheiro): quem pagou e a parte de cada pessoa */}
       {shared && (
         <ListGroup header="Gasto dividido" footer="Para mudar valor ou pessoas, exclua e registre de novo.">
-          <ListRow title="Quem pagou" trailing={<span className="text-body text-foreground">{t.paidBy ? nameOf(t.paidBy) : 'Você'}</span>} />
+          <ListRow title="Quem pagou" trailing={<RowValue>{t.paidBy ? nameOf(t.paidBy) : 'Você'}</RowValue>} />
           {sharedParts.map(p => (
             <ListRow key={p.user_id} title={nameOf(p.user_id)}
               trailing={<Money cents={Number(p.amount)} size="rowRegular" />} />

@@ -19,6 +19,7 @@ import type { OwnWallet } from '@/lib/types'
 import { addMonths, currentMonth, formatCurrency, monthName, todayIso, walletLabel } from '@/lib/utils'
 import { walletsApi } from '@/lib/api/wallets'
 import { useConfirmDelete } from '@/components/ios/use-delete-action'
+import { TitleNote } from '@/components/ios/title-note'
 
 export default function WalletsPage() {
   const { month } = useMonth()
@@ -62,8 +63,8 @@ export default function WalletsPage() {
               const next = invoiceTotal(w.id, addMonths(ref, 1))
               return (
                 <ListRow key={w.id} onClick={() => router.push(`/cards/${w.id}`)} onDelete={() => askDelete(w)}
-                  leading={<CardPreview name="" finish={w.finish} size="sm" className="w-11" />}
-                  title={<>{walletLabel(w)}{w.shareScope !== 'none' && <span className="text-muted-foreground"> · compartilhado</span>}</>}
+                  leading={<CardPreview name="" finish={w.finish} size="row" />}
+                  title={<>{walletLabel(w)}{w.shareScope !== 'none' && <TitleNote>compartilhado</TitleNote>}</>}
                   subtitle={`Fatura de ${monthName(ref, 'short')} ${formatCurrency(current)} · próxima ${formatCurrency(next)}`
                     + (w.spendingLimit ? ` · limite ${formatCurrency(w.spendingLimit)}` : '')}
                   chevron />
@@ -77,8 +78,8 @@ export default function WalletsPage() {
             const spent = spentBy.get(w.id) ?? 0
             return (
               <ListRow key={w.id} onClick={() => open(w)} onDelete={() => askDelete(w)}
-                leading={<CardPreview name="" finish={w.finish} size="sm" className="w-11" />}
-                title={<>{walletLabel(w)}{w.type === 'debit' && <span className="text-muted-foreground"> · débito</span>}{profile?.defaultWalletId === w.id && <span className="text-muted-foreground"> · padrão</span>}</>}
+                leading={<CardPreview name="" finish={w.finish} size="row" />}
+                title={<>{walletLabel(w)}{w.type === 'debit' && <TitleNote>débito</TitleNote>}{profile?.defaultWalletId === w.id && <TitleNote>padrão</TitleNote>}</>}
                 subtitle={spent ? `${formatCurrency(spent)} em ${monthName(month, 'short')}` : `Sem gastos · ${monthName(month, 'short')}`}
                 chevron />
             )
@@ -89,7 +90,7 @@ export default function WalletsPage() {
           <ListGroup header="Compartilhados com você">
             {shared.map(w => (
               <ListRow key={w.id} onClick={() => router.push(`/cards/${w.id}`)} chevron
-                leading={<CardPreview name="" finish={w.finish} size="sm" className="w-11" />}
+                leading={<CardPreview name="" finish={w.finish} size="row" />}
                 title={`${walletLabel(w)}, de ${w.ownerName}`}
                 subtitle={`Fecha dia ${w.closingDay} · vence dia ${w.dueDay}`} />
             ))}
@@ -100,7 +101,7 @@ export default function WalletsPage() {
           <ListGroup header="Arquivadas">
             {archived.map(w => (
               <ListRow key={w.id} onClick={() => open(w)} onDelete={() => askDelete(w)}
-                leading={<CardPreview name="" finish={w.finish} size="sm" className="w-11 opacity-(--alpha-half)" />}
+                leading={<CardPreview name="" finish={w.finish} size="row" dimmed />}
                 title={<span className="text-muted-foreground">{walletLabel(w)}</span>} chevron />
             ))}
           </ListGroup>

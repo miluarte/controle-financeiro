@@ -4,6 +4,7 @@ import { ListGroup } from '@/components/ios/list-group'
 import type { ReceiptItem } from '@/lib/receipt'
 import { formatDate } from '@/lib/utils'
 import { Money } from '@/components/shared/money'
+import { Note } from '@/components/shared/note'
 
 // 5.4 passos 4 a 6: avisa de onde veio a leitura e mostra os itens. A foto é sempre anexada.
 export function ReceiptResultGroup({
@@ -24,7 +25,7 @@ export function ReceiptResultGroup({
         ? `Lido pelo Gemini${fallback ? ` (${fallback})` : ''}. Confira.`
         : `Lido no celular, menos preciso${fallback ? ` (${fallback})` : ''}. Confira.`
   // sem itens para mostrar, fica só o aviso
-  if (!items.length) return <p className="px-4 text-footnote text-muted-foreground">{note}</p>
+  if (!items.length) return <Note align="start">{note}</Note>
   return (
     <ListGroup header="Lido da nota" footer={note}>
       <li className="px-4 py-2">

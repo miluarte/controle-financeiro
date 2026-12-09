@@ -7,10 +7,11 @@ import { Input } from '@/components/ui/input'
 import { FormRow } from '@/components/ios/form-row'
 import { ListGroup } from '@/components/ios/list-group'
 import { SegmentedControl } from '@/components/ios/segmented-control'
-import { AppLogo } from '@/components/shared/app-logo'
+import { AuthScreen } from './auth-screen'
 import { GoogleSignInButton } from './google-sign-in-button'
 import { authErrorPt } from './new-password-rows'
 import { FormError } from '@/components/shared/form-error'
+import { Note } from '@/components/shared/note'
 
 // Login com Google desligado por enquanto; o botão volta trocando para true.
 const GOOGLE_LOGIN = false
@@ -89,14 +90,7 @@ export function AuthForm({ onCancel }: { onCancel?: () => void } = {}) {
   const submitLabel = mode === 'signin' ? 'Entrar' : mode === 'signup' ? 'Criar conta' : 'Enviar link'
 
   return (
-    <div className="flex min-h-dvh flex-col justify-center px-4 lg:mx-auto lg:w-full lg:max-w-sm pt-safe-top pb-safe-bottom">
-      <div className="mb-8 flex flex-col items-center gap-3 text-center">
-        <AppLogo size="lg" />
-        <div>
-          <h1 className="text-large-title font-bold">Troco</h1>
-          <p className="text-subheadline text-muted-foreground">Seu dinheiro, mês a mês.</p>
-        </div>
-      </div>
+    <AuthScreen size="brand" title="Troco" subtitle="Seu dinheiro, mês a mês.">
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {mode === 'reset' ? (
@@ -135,7 +129,7 @@ export function AuthForm({ onCancel }: { onCancel?: () => void } = {}) {
         </ListGroup>
 
         <FormError message={error} />
-        {info && <p className="px-4 text-footnote text-muted-foreground">{info}</p>}
+        {info && <Note align="start">{info}</Note>}
 
         <Button type="submit" size="lg" className="w-full" disabled={submitting}>
           {submitting ? 'Aguarde…' : submitLabel}
@@ -162,6 +156,6 @@ export function AuthForm({ onCancel }: { onCancel?: () => void } = {}) {
           </div>
         </>
       )}
-    </div>
+    </AuthScreen>
   )
 }

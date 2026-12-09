@@ -17,7 +17,7 @@ import { toReport } from '@/lib/person-settlement'
 import { transactionsApi } from '@/lib/api/transactions'
 import type { CardDebt, Wallet } from '@/lib/types'
 import { formatCurrency, formatDate, monthLabel, walletLabel } from '@/lib/utils'
-import { Money } from '@/components/shared/money'
+import { AmountHero, AmountHeroNote } from '@/components/shared/amount-hero'
 import { EmptyState } from '@/components/shared/empty-state'
 import { displayCategoryMap } from '@/lib/categories'
 
@@ -57,18 +57,15 @@ function Body({ inv, owner, onPay }: { inv: SharedInvoice; owner: string; onPay:
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <Money as="p" size="display" cents={paid ? debt.total : left > 0 ? left : debt.open} />
-        <p className="text-subheadline text-muted-foreground">
-          {paid ? `Paga a ${owner}` : `Você deve a ${owner}`} · vence {formatDate(debt.dueDate)}
-        </p>
+      <AmountHero cents={paid ? debt.total : left > 0 ? left : debt.open}
+        caption={`${paid ? `Paga a ${owner}` : `Você deve a ${owner}`} · vence ${formatDate(debt.dueDate)}`}>
         {!paid && debt.reported > 0 && (
           <Badge variant="warning" className="mt-2">Aguardando confirmação</Badge>
         )}
         {!paid && debt.settled > 0 && (
-          <p className="text-footnote text-muted-foreground">{formatCurrency(debt.settled)} já acertado de {formatCurrency(debt.total)}</p>
+          <AmountHeroNote>{formatCurrency(debt.settled)} já acertado de {formatCurrency(debt.total)}</AmountHeroNote>
         )}
-      </div>
+      </AmountHero>
 
       {!paid && left > 0 && <Button size="lg" className="w-full" onClick={onPay}>Informar acerto</Button>}
 

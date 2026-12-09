@@ -19,7 +19,7 @@ Se precisar de um componente que não existe na biblioteca, criar como component
 
 Sempre componente e instância (2026-11-27, regra da Milena): nenhuma interface montada solta na página nem com valor hardcoded; a tela só junta instâncias de componentes (ex.: `AlertCard`, `ListRow`, `Money`), e o que não existe vira componente novo com variants e tokens. App modular (2026-11-25): todo elemento que se repete (mesma aparência em mais de um lugar) é um componente, e o estilo dele muda só no componente principal (variant com `cva`), nunca na instância. A instância escolhe a variant; `className` na instância só para posição e espaçamento (margem, largura, alinhamento), nunca para mudar cor, tipografia ou tamanho do elemento. Antes de escrever um trecho com classes, procurar se já existe componente; se o mesmo trecho aparece pela segunda vez, virar componente e trocar todas as ocorrências. Componentes de base:
 - `TransactionItem` / `TransactionDayList`: lançamento e lista por dia, uma aparência só em todas as telas (Início, Transações, fatura, cartão).
-- `Money` (`components/shared/money.tsx`): todo valor em dinheiro; `size` (`display`, `title`, `headline`, `row`, `rowRegular`, `item`, `inherit`), `tone` (`default`, `success`, `danger`, `muted`), `sign`, `mask` (oculto), `suffix`. Nunca `formatCurrency` dentro de um span com classes de texto.
+- `Money` (`components/shared/money.tsx`): todo valor em dinheiro; `size` (`display`, `title`, `headline`, `headlineStrong`, `summary`, `row`, `rowRegular`, `item`, `inherit`), `tone` (`default`, `success`, `danger`, `muted`), `sign`, `mask` (oculto), `suffix`. Nunca `formatCurrency` dentro de um span com classes de texto.
 - `Panel` (`components/ios/panel.tsx`): card solto (`tone` `raised`, `filled`, `floating`; `padding`); nunca `rounded-3xl bg-grouped p-4` à mão.
 - `Stat` / `StatValue` (`components/ios/stat.tsx`): número de resumo num `<dl>` (`layout` `stacked` ou `inline`).
 - `Screen` (`components/ios/screen.tsx`): fundo da tela (`page` cinza ou `grouped` branco, usado no Início e em Transações).
@@ -27,6 +27,14 @@ Sempre componente e instância (2026-11-27, regra da Milena): nenhuma interface 
 - `FormError` (`components/shared/form-error.tsx`): erro de formulário ou ação.
 - `Note` (`components/shared/note.tsx`): texto de apoio solto numa folha ou tela.
 - `EmptyState` (`components/shared/empty-state.tsx`): lista vazia (`row` dentro de um ListGroup, `block` solto).
+- `AmountHero` / `AmountHeroNote` (`components/shared/amount-hero.tsx`): topo de folha com o valor grande, legenda e notas (fatura, acerto, conta, Pix dividido).
+- `ModalSheetBar`, `ModalSheetAction`, `ModalSheetDelete`, `ModalSheetBody` (`components/ios/modal-sheet.tsx`): partes da folha modal, usadas pelo `ModalSheet` e pelo `QuickAddSheet`.
+- `RowIcon` (`components/ios/row-icon.tsx`): ícone solto à esquerda de uma linha (`tone` `muted`, `success`, `warning`, `danger`).
+- `RowValue` (`components/ios/row-value.tsx`): texto à direita de uma linha quando não é dinheiro (`weight`).
+- `TitleNote` (`components/ios/title-note.tsx`): complemento cinza depois do título (" · padrão").
+- `SubtitleWithBadge` (`components/ios/subtitle-with-badge.tsx`): subtítulo com selo ao lado (vencimento, situação).
+- `AuthScreen` (`components/auth/auth-screen.tsx`): coluna central com logo e título (entrada e nova senha).
+- `CardPreview size` `row` (linha da lista) e `chip` (chip de acabamento), `dimmed` para arquivada; `GlassButton size="icon-arrow"` para setas anterior/próxima.
 - Além dos de `components/ios/` (`ListGroup`, `ListRow`, `FormRow`, `SegmentedControl`, `LargeTitleHeader`, `GlassButton`) e `components/ui/` (shadcn).
 
 Tudo ligado a uma variável, nada hardcoded (2026-11-25). Todo valor visual vem de um token: cor, transparência, tipografia (tamanho, altura de linha, espaçamento entre letras, peso, família), espaçamento, raio, sombra, desfoque, proporção, área segura e tempo de animação. Usar sempre variável, instância e variant: tokens de tema (`app/tokens/`, `app/globals.css` `@theme inline`), props de variant do componente (`class-variance-authority`) e os tokens de `lib/constants.ts` (`COLOR_TOKENS`, `ICON_TOKENS`, `SYSTEM_COLORS`). Proibido no componente:

@@ -23,6 +23,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { Note } from '@/components/shared/note'
 import { Panel } from '@/components/ios/panel'
 import { Stat, StatValue } from '@/components/ios/stat'
+import { RowValue } from '@/components/ios/row-value'
 
 const STEPS = ['Como você gasta hoje', 'Afine cada categoria', 'Tudo pronto']
 const ACTIONS = ['Continuar', 'Revisar', 'Salvar']
@@ -145,7 +146,7 @@ function Flow({ step, setStep, onDone }: { step: number; setStep: (n: number) =>
                     leading={<CategoryIcon icon={g.row.category.icon} />}
                     title={g.row.category.name}
                     subtitle={g.row.average ? `hoje ${formatCurrency(g.row.average)}` : g.row.currentGoal ? 'mantém a meta atual' : 'sem meta'}
-                    trailing={g.value ? <Money cents={g.value} /> : <span className="text-body font-semibold text-foreground">Sem meta</span>} />
+                    trailing={g.value ? <Money cents={g.value} /> : <RowValue weight="semibold">Sem meta</RowValue>} />
                 )
               ))}
             </ListGroup>

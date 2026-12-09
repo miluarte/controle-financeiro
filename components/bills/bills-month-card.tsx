@@ -16,7 +16,7 @@ export function BillsMonthCard({ total, paid }: { total: number; paid: number })
       <dl className="flex-1 space-y-1">
         {rows.map(r => (
           <Stat key={r.label} layout="inline" label={r.label}>
-            <Money as="dd" size="inherit" className="shrink-0 text-subheadline font-semibold" tone={r.tone} cents={r.value} />
+            <Money as="dd" size="summary" className="shrink-0" tone={r.tone} cents={r.value} />
           </Stat>
         ))}
       </dl>

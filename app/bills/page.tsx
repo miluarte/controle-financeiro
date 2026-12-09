@@ -16,6 +16,7 @@ import { useCardChargePaid } from '@/hooks/use-card-charge-paid'
 import type { BillOccurrence } from '@/lib/types'
 import { currentMonth, walletLabel } from '@/lib/utils'
 import { LoadingBlock } from '@/components/shared/loading-dots'
+import { EmptyState } from '@/components/shared/empty-state'
 import { useBillDelete } from '@/components/bills/use-bill-delete'
 import { QuickAddSheet } from '@/components/transactions/quick-add-sheet'
 import { Money } from '@/components/shared/money'
@@ -71,10 +72,7 @@ export default function BillsPage() {
         {loading ? (
           <LoadingBlock />
         ) : bills.length === 0 && incomes.length === 0 && onCard.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-headline">Nenhuma conta neste mês</p>
-            <p className="text-subheadline text-muted-foreground">Toque no + para adicionar</p>
-          </div>
+          <EmptyState variant="block" title="Nenhuma conta neste mês">Toque no + para adicionar</EmptyState>
         ) : (
           <>
           {bills.length > 0 && (

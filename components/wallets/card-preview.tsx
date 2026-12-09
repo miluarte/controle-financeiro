@@ -20,10 +20,13 @@ const cardVariants = cva(
       },
       size: {
         default: 'max-w-80',
-        sm: 'w-14 rounded-md p-1 shadow-raised',
+        // miniatura: na linha da lista (row) e no chip de acabamento (chip)
+        row: 'w-11 rounded-md p-1 shadow-raised',
+        chip: 'w-7 rounded-md p-1 shadow-raised',
       },
+      dimmed: { true: 'opacity-(--alpha-half)', false: '' },
     },
-    defaultVariants: { finish: 'black', size: 'default' },
+    defaultVariants: { finish: 'black', size: 'default', dimmed: false },
   },
 )
 
@@ -41,13 +44,15 @@ interface CardPreviewProps {
   finish: string
   typeLabel?: string
   subtitle?: string
-  size?: 'default' | 'sm'
+  size?: 'default' | 'row' | 'chip'
+  // carteira arquivada: miniatura apagada
+  dimmed?: boolean
   className?: string
 }
 
-export function CardPreview({ name, finish, typeLabel, subtitle, size, className }: CardPreviewProps) {
+export function CardPreview({ name, finish, typeLabel, subtitle, size, dimmed, className }: CardPreviewProps) {
   const f = finishOf(finish)
-  if (size === 'sm') return <div className={cn(cardVariants({ finish: f, size }), className)} aria-hidden />
+  if (size === 'row' || size === 'chip') return <div className={cn(cardVariants({ finish: f, size, dimmed }), className)} aria-hidden />
   return (
     <div className={cn(cardVariants({ finish: f, size }), className)}>
       <span className="text-footnote font-semibold uppercase opacity-(--alpha-strong)">{typeLabel}</span>

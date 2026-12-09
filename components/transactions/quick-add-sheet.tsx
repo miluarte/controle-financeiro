@@ -3,9 +3,8 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { FormRow } from '@/components/ios/form-row'
-import { GlassButton } from '@/components/ios/glass-button'
 import { ListGroup } from '@/components/ios/list-group'
 import { SegmentedControl } from '@/components/ios/segmented-control'
 import { CurrencyInput } from '@/components/shared/currency-input'
@@ -24,7 +23,7 @@ import { formatCurrency, todayIso } from '@/lib/utils'
 import { DateField } from '@/components/shared/date-field'
 import { InstallmentProgress } from './installment-progress'
 import { ItemsEditor } from './items-editor'
-import { SheetCloseButton } from '@/components/ios/sheet-close-button'
+import { ModalSheetAction, ModalSheetBar, ModalSheetBody, ModalSheetDelete } from '@/components/ios/modal-sheet'
 import { LoadingDots } from '@/components/shared/loading-dots'
 import { RepeatGroup, repeatDefault, repeatLastMonth } from './repeat-group'
 import { billsApi } from '@/lib/api/bills'
@@ -695,26 +694,17 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
     <Sheet open={open} onOpenChange={o => { onOpenChange(o); if (!o) reset() }}>
       <SheetContent side="bottom" showCloseButton={false} className="gap-0">
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          {/* barra do modal no iOS 26: fechar (só o X) | título | confirmar (cápsula preenchida) */}
-          <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3 pt-1 pb-2">
-            <SheetCloseButton label="Cancelar" />
-            <SheetTitle className="text-headline font-semibold">{modeTitle}</SheetTitle>
-            {pending ? (
-              <Button type="button" variant="plain-destructive" size="nav" className="justify-self-end" onClick={() => askDiscard(pending)}>
-                Descartar
-              </Button>
-            ) : et ? (
-              <Button type="button" variant="plain-destructive" size="nav" className="justify-self-end" onClick={() => del.ask(et)}>
-                Excluir
-              </Button>
-            ) : (
-              <GlassButton type="submit" size="capsule" tone="prominent" className="justify-self-end font-semibold" disabled={!canSubmit}>
+          <ModalSheetBar title={modeTitle} closeLabel="Cancelar" action={
+            pending ? <ModalSheetDelete label="Descartar" onClick={() => askDiscard(pending)} />
+            : et ? <ModalSheetDelete onClick={() => del.ask(et)} />
+            : (
+              <ModalSheetAction type="submit" disabled={!canSubmit}>
                 {submitting ? <LoadingDots size="sm" tone="current" label="Salvando" /> : submitLabel}
-              </GlassButton>
-            )}
-          </div>
+              </ModalSheetAction>
+            )
+          } />
 
-          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pt-2 pb-6">
+          <ModalSheetBody>
             {!bill && <SegmentedControl
               aria-label="Tipo de registro"
               value={mode}
@@ -869,7 +859,7 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
             <Button type="submit" size="lg" className="w-full" disabled={!canSubmit}>
               {submitting ? <LoadingDots tone="current" label={bill ? 'Salvando' : 'Adicionando'} /> : submitLabel}
             </Button>
-          </div>
+          </ModalSheetBody>
         </form>
       </SheetContent>
     </Sheet>
