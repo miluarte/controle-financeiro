@@ -7,6 +7,7 @@
 //    ou { ok: false, reason } para o app cair na leitura da foto.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 import { captureGeminiGeneration } from '../_shared/posthog-ai.ts'
+import { cleanItems, ITEMS_PROMPT, ITEMS_SCHEMA, type RawItem } from '../_shared/receipt-items.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -82,7 +83,7 @@ Extraia:
 - total: valor a pagar, em reais, como número.
 - place: nome do estabelecimento como as pessoas chamam (nome fantasia, curto), sem CNPJ.
 - date: data de emissão AAAA-MM-DD.
-- items: até 30 itens com nome curto e valor total do item em reais.
+${ITEMS_PROMPT}
 - category: a categoria mais provável entre estas, exatamente como escrita: ${categories.join(', ')}.
 - payment: "credito", "debito", "pix", "dinheiro" ou vazio.
 - installments: número de parcelas, ou 1.
@@ -106,7 +107,7 @@ ${pageText.slice(0, 30000)}`
             properties: {
               total: { type: 'NUMBER' }, place: { type: 'STRING' }, date: { type: 'STRING' }, category: { type: 'STRING' },
               payment: { type: 'STRING' }, installments: { type: 'NUMBER' },
-              items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, amount: { type: 'NUMBER' } } } },
+              items: ITEMS_SCHEMA,
             },
             required: ['total', 'place', 'date', 'category', 'items'],
           },
@@ -146,7 +147,7 @@ ${pageText.slice(0, 30000)}`
   try {
     return JSON.parse(output) as {
       total?: number; place?: string; date?: string; category?: string; payment?: string; installments?: number
-      items?: { name: string; amount: number }[]
+      items?: RawItem[]
     }
   } catch { return null }
 }
@@ -205,7 +206,7 @@ Deno.serve(async req => {
   const amount = t.amount || Math.round(Number(g?.total || 0) * 100) || offlineAmount
   if (!amount) return json({ ok: false, reason: 'unreadable', chave })
 
-  const gItems = (g?.items ?? []).map(i => ({ name: String(i.name ?? '').slice(0, 60), amount: Math.round(Number(i.amount || 0) * 100) }))
+  const gItems = cleanItems(g?.items, 30)
   const gDate = /^\d{4}-\d{2}-\d{2}$/.test(g?.date ?? '') ? g!.date! : null
   const gPay = ['credito', 'debito', 'pix', 'dinheiro'].includes(g?.payment ?? '') ? g!.payment as Payment : null
   const category = cats.find(c => c.name.toLowerCase() === (g?.category ?? '').toLowerCase())

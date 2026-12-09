@@ -35,7 +35,7 @@ function paymentFromText(text: string): Pick<ReceiptResult, 'payment' | 'cardLas
   return { payment, cardLast4: last4, installments: inst > 1 && inst <= 48 ? inst : 1 }
 }
 
-// Reduz a foto para no máximo 1600 px e JPEG, para caber no envio e ler mais rápido.
+// Reduz a foto para no máximo 2400 px e JPEG: cupom é comprido e estreito, e com menos o Gemini não lê os valores dos itens.
 async function loadImage(file: File): Promise<CanvasImageSource & { width: number; height: number }> {
   try {
     return await createImageBitmap(file)
@@ -55,13 +55,13 @@ async function loadImage(file: File): Promise<CanvasImageSource & { width: numbe
 
 export async function prepareImage(file: File): Promise<Blob> {
   const bitmap = await loadImage(file)
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   return new Promise((resolve, reject) =>
-    canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Não foi possível ler a imagem.'))), 'image/jpeg', 0.82))
+    canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Não foi possível ler a imagem.'))), 'image/jpeg', 0.85))
 }
 
 async function toBase64(blob: Blob): Promise<string> {

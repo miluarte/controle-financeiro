@@ -4,6 +4,7 @@
 //    ou { ok: false, reason } para o app cair na leitura local (Tesseract.js).
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 import { captureGeminiGeneration } from '../_shared/posthog-ai.ts'
+import { cleanItems, ITEMS_PROMPT, ITEMS_SCHEMA, type RawItem } from '../_shared/receipt-items.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -40,9 +41,9 @@ Deno.serve(async req => {
   const prompt = `Você lê fotos de notas fiscais e cupons do Brasil (NFC-e, cupom fiscal, recibo).
 Extraia:
 - total: valor total pago, em reais, como número (ex.: 45.9). Use o "VALOR A PAGAR" ou "TOTAL"; ignore troco e valor recebido.
-- place: nome do estabelecimento como as pessoas o chamam (nome fantasia, curto), sem CNPJ.
+- place: nome do estabelecimento como as pessoas o chamam (nome fantasia, curto), sem CNPJ nem endereço.
 - date: data da compra no formato AAAA-MM-DD, ou vazio se não aparecer.
-- items: até 15 itens com nome curto e valor total do item em reais.
+${ITEMS_PROMPT}
 - category: a categoria mais provável entre estas, exatamente como escrita: ${names.join(', ')}.
 - payment: forma de pagamento: "credito", "debito", "pix", "dinheiro" ou vazio se não aparecer.
 - card_last4: os 4 últimos números do cartão, se a nota mostrar (ex.: "****1234", "final 1234"), ou vazio.
@@ -64,7 +65,7 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
           payment: { type: 'STRING' },
           card_last4: { type: 'STRING' },
           installments: { type: 'NUMBER' },
-          items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, amount: { type: 'NUMBER' } } } },
+          items: ITEMS_SCHEMA,
         },
         required: ['total', 'place', 'date', 'category', 'items'],
       },
@@ -115,7 +116,7 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
     latency,
     httpStatus: res.status,
   })
-  let parsed: { total?: number; place?: string; date?: string; category?: string; payment?: string; card_last4?: string; installments?: number; items?: { name: string; amount: number }[] }
+  let parsed: { total?: number; place?: string; date?: string; category?: string; payment?: string; card_last4?: string; installments?: number; items?: RawItem[] }
   try { parsed = JSON.parse(text) } catch { return json({ ok: false, reason: 'unreadable' }) }
 
   const cents = (v: unknown) => Math.round(Number(v || 0) * 100)
@@ -127,7 +128,7 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
     amount: cents(parsed.total),
     place: (parsed.place ?? '').trim().slice(0, 80) || null,
     date,
-    items: (parsed.items ?? []).slice(0, 15).map(i => ({ name: String(i.name ?? '').slice(0, 60), amount: cents(i.amount) })),
+    items: cleanItems(parsed.items, 40),
     categoryId: category?.id ?? null,
     payment: ['credito', 'debito', 'pix', 'dinheiro'].includes(parsed.payment ?? '') ? parsed.payment : null,
     cardLast4: /^\d{4}$/.test(parsed.card_last4 ?? '') ? parsed.card_last4 : null,
