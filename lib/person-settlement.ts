@@ -1,19 +1,23 @@
 import type { CardDebt, SharedDebt } from './types'
 
+// O que ainda falta informar numa fatura ou gasto dividido: o aberto (total menos o confirmado) menos o que
+// já foi informado e aguarda confirmação. Para quem deve, é o que falta pagar.
+export const toReport = (d: { open: number; reported: number }) => Math.max(d.open - d.reported, 0)
+
 // Acerto do total com uma pessoa: cada fatura do cartão dela e cada gasto dividido que ela pagou
-// vira um item com o que ainda dá para informar. Itens com acerto aguardando ficam de fora
-// (um acerto aguardando por fatura ou gasto).
+// vira um item com o que ainda dá para informar. Fatura com acerto parcial aguardando confirmação
+// continua com o resto.
 export type SettleItem =
   | { kind: 'card'; walletId: string; invoiceRef: string; month: string; date: string; max: number }
   | { kind: 'shared'; sharedPaymentId: string; month: string; date: string; max: number }
 
 export function settleItems(invoices: { debt: CardDebt }[], pix: SharedDebt[]): SettleItem[] {
-  const cards = invoices.filter(i => i.debt.open > 0 && i.debt.reported === 0).map((i): SettleItem => ({
+  const cards = invoices.filter(i => toReport(i.debt) > 0).map((i): SettleItem => ({
     kind: 'card', walletId: i.debt.walletId, invoiceRef: i.debt.invoiceRef,
-    month: i.debt.dueDate.slice(0, 7), date: i.debt.dueDate, max: i.debt.open,
+    month: i.debt.dueDate.slice(0, 7), date: i.debt.dueDate, max: toReport(i.debt),
   }))
-  const shared = pix.filter(d => d.open > 0 && d.reported === 0).map((d): SettleItem => ({
-    kind: 'shared', sharedPaymentId: d.sharedPaymentId, month: d.date.slice(0, 7), date: d.date, max: d.open,
+  const shared = pix.filter(d => toReport(d) > 0).map((d): SettleItem => ({
+    kind: 'shared', sharedPaymentId: d.sharedPaymentId, month: d.date.slice(0, 7), date: d.date, max: toReport(d),
   }))
   return [...cards, ...shared].sort((a, b) => a.date.localeCompare(b.date))
 }

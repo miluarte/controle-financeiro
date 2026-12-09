@@ -7,7 +7,7 @@ import { ConfirmSettlementSheet } from '@/components/cards/confirm-settlement-sh
 import { PersonGeneralSheet } from '@/components/cards/person-general-sheet'
 import { PersonSettlementSheet } from '@/components/cards/person-settlement-sheet'
 import { ButtonRow } from '@/components/ios/button-row'
-import { settleItems } from '@/lib/person-settlement'
+import { settleItems, toReport } from '@/lib/person-settlement'
 import { InvoiceStatus, PixStatus } from '@/components/cards/invoice-status'
 import { SharedPixSheet } from '@/components/cards/shared-pix-sheet'
 import { SummaryCard } from '@/components/cards/summary-card'
@@ -51,6 +51,9 @@ export default function PersonCardsPage() {
   // o que dá para acertar de uma vez com a pessoa: faturas dos cartões dela e gastos divididos que ela pagou
   const items = settleItems(toOwe?.invoices ?? [], toOwe?.pix ?? [])
 
+  // quem deve vê o que falta pagar (sem o acerto já informado); quem recebe, o que falta confirmar
+  const due = (d: { open: number; reported: number }, kind: 'owe' | 'receive') => kind === 'owe' ? toReport(d) : d.open
+
   const row = (i: PersonInvoice, kind: 'owe' | 'receive', onClick: () => void) => (
     <ListRow
       key={`${i.wallet.id}-${i.debt.invoiceRef}`}
@@ -67,7 +70,7 @@ export default function PersonCardsPage() {
         </span>
       }
       trailing={
-        <Money cents={i.debt.open > 0 ? i.debt.open : i.debt.total} tone={kind === 'receive' && i.debt.open > 0 ? 'success' : 'default'} />
+        <Money cents={due(i.debt, kind) > 0 ? due(i.debt, kind) : i.debt.open > 0 ? i.debt.open : i.debt.total} tone={kind === 'receive' && i.debt.open > 0 ? 'success' : 'default'} />
       }
       chevron
     />
@@ -89,7 +92,7 @@ export default function PersonCardsPage() {
         </span>
       }
       trailing={
-        <Money cents={d.open > 0 ? d.open : d.part} tone={kind === 'receive' && d.open > 0 ? 'success' : 'default'} />
+        <Money cents={due(d, kind) > 0 ? due(d, kind) : d.open > 0 ? d.open : d.part} tone={kind === 'receive' && d.open > 0 ? 'success' : 'default'} />
       }
       chevron
     />

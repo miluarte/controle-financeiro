@@ -11,6 +11,7 @@ import { useProfile } from '@/hooks/use-profile'
 import { useRefresh } from '@/hooks/use-refresh'
 import { useWallets } from '@/hooks/use-wallets'
 import { familyApi } from '@/lib/api/family'
+import { toReport } from '@/lib/person-settlement'
 import type { CardDebt, Wallet } from '@/lib/types'
 import { capitalize, formatCurrency, monthName, todayIso } from '@/lib/utils'
 import { DateField } from '@/components/shared/date-field'
@@ -29,8 +30,6 @@ export function SettlementSheet({
   )
 }
 
-// o que ainda falta informar: o aberto menos o que já foi informado e aguarda o titular
-const toReport = (d: CardDebt) => Math.max(d.open - d.reported, 0)
 
 function Form({ card, debts, onSaving, onDone }: {
   card: Wallet; debts: CardDebt[]; onSaving: (v: boolean) => void; onDone: () => void

@@ -12,6 +12,7 @@ import { useCardPeople } from '@/hooks/use-card-people'
 import { useFamilyMembers } from '@/hooks/use-family'
 import { sharedApi } from '@/lib/api/shared'
 import { familyApi } from '@/lib/api/family'
+import { toReport } from '@/lib/person-settlement'
 import type { SharedDebt } from '@/lib/types'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { SharedSettlementSheet } from './shared-settlement-sheet'
@@ -53,15 +54,15 @@ function Body({ debt, me, onPay }: { debt: SharedDebt; me: string; onPay: () => 
   const payer = nameOf(debt.payerId)
   const debtor = nameOf(debt.debtorId)
   const paid = debt.open <= 0
-  const toReport = Math.max(debt.open - debt.reported, 0)
+  const left = toReport(debt)
   const guest = members.find(m => m.userId === debt.debtorId)?.isGuest ?? false
-  // acerto que eu informei e quem pagou ainda não confirmou (um por vez: para informar outro, cancela este)
+  // acerto que eu informei e quem pagou ainda não confirmou; o resto pode ser informado à parte
   const waiting = (settlements ?? []).filter(s => s.status === 'reported' && s.debtorId === me)
 
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <Money as="p" size="display" cents={paid ? debt.part : debt.open} />
+        <Money as="p" size="display" cents={paid ? debt.part : owe && left > 0 ? left : debt.open} />
         <p className="text-subheadline text-muted-foreground">
           {owe ? (paid ? `Acertado com ${payer}` : `Você deve a ${payer}`) : (paid ? `${debtor} acertou` : `${debtor} te deve`)}
         </p>
@@ -73,10 +74,10 @@ function Body({ debt, me, onPay }: { debt: SharedDebt; me: string; onPay: () => 
         )}
       </div>
 
-      {owe && !paid && debt.reported === 0 && toReport > 0 && (
+      {owe && !paid && left > 0 && (
         <Button size="lg" className="w-full" onClick={onPay}>Informar acerto</Button>
       )}
-      {!owe && guest && !paid && toReport > 0 && (
+      {!owe && guest && !paid && left > 0 && (
         <Button size="lg" className="w-full" onClick={onPay}>Registrar recebimento</Button>
       )}
 
