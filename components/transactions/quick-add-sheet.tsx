@@ -498,7 +498,15 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
   async function saveEdit(placeValue: string | null): Promise<string | null> {
     if (!edit || !et) return null
     const simple = edit.info.rows <= 1 && !et.sharedPaymentId && !partsOf(et, 'split_parts')
-    if (simple && !splitting && !sharedPix && !unknownCard && !(creditLike && installments > 1)) {
+    // compra no cartão de outra pessoa lançada por ela: o banco não deixa mudar o lançamento direto,
+    // só local, categoria e itens pela RPC (ex.: a titular lançou a fatura e a compra é sua)
+    const card = et.walletId ? wallets.find(w => w.id === et.walletId) : null
+    const canWrite = !et.walletId || et.createdBy === me || card?.ownerId === me
+    if (simple && !canWrite && structure === initialStructure) {
+      await transactionsApi.updatePurchaseInfo(et.id, placeValue, categoryId, plainItems)
+      return et.id
+    }
+    if (simple && canWrite && !splitting && !sharedPix && !unknownCard && !(creditLike && installments > 1)) {
       const withSender = mode === 'income' || isPix ? senderData(sender) : {}
       await transactionsApi.update(et.id, {
         type: mode === 'save' ? (saveDirection === 'apply' ? 'save_apply' : 'save_redeem') : mode,
@@ -522,7 +530,6 @@ export function QuickAddSheet({ open, onOpenChange, initialMode = 'expense', pen
     if (et.prepaidBy) throw new Error('Desfaça a antecipação antes de mudar valor, parcelas ou divisão.')
     // registrar de novo e excluir a antiga só vale para o titular do cartão ou para quem lançou a compra
     // (o banco não deixa os outros criarem nem excluírem, e a compra ficaria duplicada)
-    const card = et.walletId ? wallets.find(w => w.id === et.walletId) : null
     if (et.walletId && (!card || (card.ownerId !== me && et.createdBy !== me))) {
       throw new Error('Só o titular do cartão muda valor, parcelas ou divisão desta compra.')
     }
