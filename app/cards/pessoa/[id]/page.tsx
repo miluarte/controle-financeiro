@@ -13,12 +13,10 @@ import { LargeTitleHeader } from '@/components/ios/large-title-header'
 import { ListGroup } from '@/components/ios/list-group'
 import { ListRow } from '@/components/ios/list-row'
 import { LoadingBlock } from '@/components/shared/loading-dots'
-import { MonthSelector } from '@/components/shared/month-selector'
 import { TokenIcon } from '@/components/shared/token-icon'
 import { useCardInvoices, type PersonInvoice } from '@/hooks/use-card-invoices'
-import { useMonth } from '@/hooks/use-month'
 import type { Settlement, SharedDebt, Wallet } from '@/lib/types'
-import { formatCurrency, formatDate, monthName, walletLabel } from '@/lib/utils'
+import { currentMonth, formatCurrency, formatDate, monthName, walletLabel } from '@/lib/utils'
 import { Money } from '@/components/shared/money'
 import { EmptyState } from '@/components/shared/empty-state'
 
@@ -27,7 +25,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 export default function PersonCardsPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const { month } = useMonth()
+  const month = currentMonth()
   const { owe, receive, settlements, loading } = useCardInvoices(month)
   const [openShared, setOpenShared] = useState<SharedInvoice | null>(null)
   const [confirming, setConfirming] = useState<Settlement | null>(null)
@@ -85,7 +83,7 @@ export default function PersonCardsPage() {
 
   return (
     <>
-      <LargeTitleHeader title={name} actions={<MonthSelector />} />
+      <LargeTitleHeader title={name} />
       <div className="space-y-7 px-4 pt-2">
         {loading ? <LoadingBlock /> : !toOwe && !toReceive ? (
           <EmptyState variant="block">Nada com {name} neste mês</EmptyState>
