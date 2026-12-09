@@ -6,6 +6,7 @@ import { useProfile } from '@/hooks/use-profile'
 import { useRefresh } from '@/hooks/use-refresh'
 import { profileApi } from '@/lib/api/profile'
 import { supabase } from '@/lib/supabase/client'
+import { openNextAccount } from '@/lib/saved-accounts'
 import { useConfirmDelete } from '@/components/ios/use-delete-action'
 
 // ACE-4 e ACE-5: sair e excluir conta.
@@ -24,7 +25,8 @@ export function AccountGroup() {
   function signOut() {
     ask.ask({ title: 'Sair da conta?', label: 'Sair', done: null, remove: async () => {
       await supabase.auth.signOut()
-      window.location.replace('/home')
+      // com outra conta guardada no aparelho, abre ela em vez da tela de entrada
+      await openNextAccount()
     } })
   }
 
@@ -33,7 +35,7 @@ export function AccountGroup() {
     ask.ask({ title: 'Excluir conta? Todos os seus dados serão excluídos.', label: 'Excluir conta', done: null, remove: async () => {
       setTimeout(() => ask.ask({ title: 'Tem volta? Não. Excluir mesmo assim?', label: 'Excluir tudo', done: null, remove: async () => {
         await profileApi.deleteAccount()
-        window.location.replace('/home')
+        await openNextAccount()
       } }), 300)
     } })
   }

@@ -1,4 +1,5 @@
 import { AccountGroup } from '@/components/config/account-group'
+import { AccountsGroup } from '@/components/config/accounts-group'
 import { DataGroup } from '@/components/config/data-group'
 import { AppearanceGroup, RegistryGroup } from '@/components/config/preferences-groups'
 import { ProfileCard } from '@/components/config/profile-card'
@@ -20,6 +21,7 @@ export default function ConfigPage() {
         <AutomationsGroup />
         <SecurityGroup />
         <DataGroup />
+        <AccountsGroup />
         <AccountGroup />
       </div>
     </>

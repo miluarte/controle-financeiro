@@ -15,11 +15,13 @@ function Loading() {
 // Sem sessão, mostra a tela de login. Conta nova passa pelo onboarding antes do app.
 // Os dados de cada usuário são isolados no banco (RLS); isto é só a porta de entrada da interface.
 export function AuthGate({ children }: { children: React.ReactNode }) {
-  const { session, loading, recovery } = useSession()
+  const { session, loading, recovery, adding, setAdding } = useSession()
   const { profile, loading: profileLoading } = useProfile(!!session)
 
   if (loading) return <Loading />
   if (!session) return <AuthForm />
+  // "Adicionar conta" em Ajustes: entra em outra conta sem sair desta
+  if (adding) return <AuthForm onCancel={() => setAdding(false)} />
   // veio do link do e-mail: escolhe a nova senha antes de entrar
   if (recovery) return <NewPasswordForm />
   if (profileLoading) return <Loading />
