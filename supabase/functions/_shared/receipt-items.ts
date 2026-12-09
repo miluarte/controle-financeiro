@@ -34,10 +34,26 @@ export function cleanItems(raw: RawItem[] | undefined, max: number): Item[] {
   return out
 }
 
+// Confere os itens com o total: se sobra exatamente o valor de um item (o modelo inventou uma linha,
+// como a "Qtde. total de itens" lida como produto), tira esse item. Aceita também a soma igual ao
+// valor antes do desconto (gross).
+export function reconcileItems(items: Item[], total: number, gross?: number): Item[] {
+  const sum = items.reduce((s, i) => s + i.amount, 0)
+  if (!total || sum === total || (gross && sum === gross)) return items
+  for (const target of [total, gross].filter(Boolean) as number[]) {
+    const extra = sum - target
+    const k = extra > 0 ? items.findIndex(i => i.amount === extra) : -1
+    if (k >= 0) return items.filter((_, j) => j !== k)
+  }
+  return items
+}
+
 // Parte do prompt sobre os itens, igual na foto e na página da Sefaz.
 export const ITEMS_PROMPT = `- items: só os produtos ou serviços comprados, na ordem da nota. Na NFC-e eles ficam na tabela entre o cabeçalho e o total, com colunas como código, descrição, quantidade, unidade, valor unitário e valor total.
   Para cada item: name (descrição curta do produto, sem código), quantity (quantidade), unit_price (valor unitário em reais) e amount (valor total do item em reais, a última coluna da linha; se não aparecer, quantidade x valor unitário).
   Nunca ponha como item: nome da loja, endereço, bairro, cidade, CEP, telefone, CNPJ, inscrição estadual, número da nota, data, operador, subtotal, total, desconto, troco, forma de pagamento, tributos ou mensagens do rodapé.
+  Copie o nome do produto exatamente como está impresso, letra por letra, com as abreviações. Nunca corrija, complete ou troque o nome por outro produto parecido. Se não der para ler, use só o que der.
+  Nunca invente item: cada item é uma linha com código ou descrição na tabela. Linhas como "Desconto item" pertencem ao item de cima e não são item. Se a nota mostra "Qtde. total de itens", a lista tem essa quantidade de itens.
   Se a descrição do item ocupa duas linhas, junte numa só. Todo item precisa de amount maior que zero.`
 
 export const ITEMS_SCHEMA = {

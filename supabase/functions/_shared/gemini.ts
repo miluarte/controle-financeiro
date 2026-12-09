@@ -4,7 +4,7 @@
 // 2.5 Flash primeiro (rápido, sem raciocínio longo); os apelidos "latest" ficam de reserva.
 const DEFAULT_MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest']
 // Cada tentativa tem tempo curto: o app desiste em 35 s e cai na leitura do celular.
-const TRY_MS = 8_000
+const TRY_MS = 7_000
 
 export function geminiModels() {
   const env = (Deno.env.get('GEMINI_MODEL') ?? '').split(',').map(s => s.trim()).filter(Boolean)
@@ -19,7 +19,12 @@ function bodyFor(model: string, body: any) {
 
 export async function generateContent(key: string, body: unknown, tag: string): Promise<{ res: Response; model: string }> {
   let last: { res: Response; model: string } | null = null
-  for (const model of geminiModels()) {
+  // o primeiro modelo ganha uma segunda tentativa em sobrecarga (503) antes de cair para os de reserva
+  const models = geminiModels()
+  const tries = [models[0], ...models]
+  for (const [n, model] of tries.entries()) {
+    if (n === 1 && model === tries[0] && last?.res.status !== 503) continue
+    if (n === 1) await new Promise(r => setTimeout(r, 1500))
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), TRY_MS)
     let res: Response

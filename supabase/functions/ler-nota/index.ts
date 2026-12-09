@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 import { captureGeminiGeneration } from '../_shared/posthog-ai.ts'
 import { generateContent, responseText } from '../_shared/gemini.ts'
-import { cleanItems, ITEMS_PROMPT, ITEMS_SCHEMA, type RawItem } from '../_shared/receipt-items.ts'
+import { cleanItems, reconcileItems, ITEMS_PROMPT, ITEMS_SCHEMA, type RawItem } from '../_shared/receipt-items.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -41,6 +41,7 @@ Deno.serve(async req => {
   const prompt = `Você lê fotos de notas fiscais e cupons do Brasil (NFC-e, cupom fiscal, recibo).
 Extraia:
 - total: valor total pago, em reais, como número (ex.: 45.9). Use o "VALOR A PAGAR" ou "TOTAL"; ignore troco, valor recebido, preço por kg e tributos.
+- gross_total: valor total antes do desconto ("Valor total"), se a nota tiver desconto; senão, igual ao total.
 - place: nome do estabelecimento como as pessoas o chamam (nome fantasia, curto), sem CNPJ nem endereço.
 - date: data da compra (emissão) no formato AAAA-MM-DD, ou vazio se não aparecer. Na nota a data vem com o dia primeiro (DD/MM/AA ou DD/MM/AAAA): 07/12/26 é 2026-12-07.
 ${ITEMS_PROMPT}
@@ -59,6 +60,7 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
         type: 'OBJECT',
         properties: {
           total: { type: 'NUMBER' },
+          gross_total: { type: 'NUMBER' },
           place: { type: 'STRING' },
           date: { type: 'STRING' },
           category: { type: 'STRING' },
@@ -113,7 +115,7 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
     latency,
     httpStatus: res.status,
   })
-  let parsed: { total?: number; place?: string; date?: string; category?: string; payment?: string; card_last4?: string; installments?: number; items?: RawItem[] }
+  let parsed: { total?: number; place?: string; date?: string; category?: string; payment?: string; card_last4?: string; installments?: number; gross_total?: number; items?: RawItem[] }
   try { parsed = JSON.parse(text ?? '') } catch {
     console.error('[ler-nota] resposta sem JSON:', String(text ?? JSON.stringify(out)).slice(0, 500))
     return json({ ok: false, reason: 'unreadable' })
@@ -123,9 +125,11 @@ Nunca inclua CPF, CNPJ ou dados pessoais. Se não conseguir ler o total, use 0.`
   const date = /^\d{4}-\d{2}-\d{2}$/.test(parsed.date ?? '') ? parsed.date : null
   const category = (cats ?? []).find(c => c.name.toLowerCase() === (parsed.category ?? '').toLowerCase())
 
-  const items = cleanItems(parsed.items, 40)
+  const read = cleanItems(parsed.items, 40)
   // sem total legível, usa a soma dos itens
-  const amount = cents(parsed.total) || items.reduce((s, i) => s + i.amount, 0)
+  const amount = cents(parsed.total) || read.reduce((s, i) => s + i.amount, 0)
+  const items = reconcileItems(read, amount, cents(parsed.gross_total))
+  if (items.length !== read.length) console.log('[ler-nota] item a mais tirado pela soma')
   if (!amount) console.error('[ler-nota] sem total:', String(text).slice(0, 500))
 
   return json({
