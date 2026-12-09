@@ -7,6 +7,7 @@
 //    ou { ok: false, reason } para o app cair na leitura da foto.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 import { captureGeminiGeneration } from '../_shared/posthog-ai.ts'
+import { generateContent, responseText } from '../_shared/gemini.ts'
 import { cleanItems, ITEMS_PROMPT, ITEMS_SCHEMA, type RawItem } from '../_shared/receipt-items.ts'
 
 const cors = {
@@ -17,7 +18,6 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-const MODEL = 'gemini-2.5-flash'
 type Item = { name: string; amount: number }
 type Payment = 'credito' | 'debito' | 'pix' | 'dinheiro' | null
 
@@ -94,10 +94,7 @@ ${pageText.slice(0, 30000)}`
   const startedAt = Date.now()
   let res: Response
   try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${key}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    res = (await generateContent(key, {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0,
@@ -112,8 +109,7 @@ ${pageText.slice(0, 30000)}`
             required: ['total', 'place', 'date', 'category', 'items'],
           },
         },
-      }),
-    })
+      }, 'ler-qrcode')).res
   } catch (error) {
     await captureGeminiGeneration({
       distinctId: userId,
@@ -132,7 +128,7 @@ ${pageText.slice(0, 30000)}`
     return null
   }
   const out = await res.json()
-  const output = out?.candidates?.[0]?.content?.parts?.[0]?.text
+  const output = responseText(out)
   await captureGeminiGeneration({
     distinctId: userId,
     traceId,
