@@ -7,9 +7,11 @@ import { Money } from '@/components/shared/money'
 
 // 5.4 passos 4 a 6: avisa de onde veio a leitura e mostra os itens. A foto é sempre anexada.
 export function ReceiptResultGroup({
-  source, items, duplicateOn,
+  source, fallback, items, duplicateOn,
 }: {
   source: 'sefaz' | 'gemini' | 'ocr'
+  // por que o método melhor não foi usado (ex.: "QR code não encontrado")
+  fallback?: string | null
   items: ReceiptItem[]
   // data em que a mesma NFC-e já foi registrada
   duplicateOn?: string | null
@@ -17,10 +19,10 @@ export function ReceiptResultGroup({
   const note = duplicateOn
     ? <span className="text-destructive">Esta nota já foi registrada em {formatDate(duplicateOn)}.</span>
     : source === 'sefaz'
-      ? 'Dados da Sefaz, pelo QR code.'
+      ? 'Lido pelo QR code, com os dados da Sefaz.'
       : source === 'gemini'
-        ? 'Confira antes de registrar.'
-        : 'Leitura menos precisa. Confira.'
+        ? `Lido pelo Gemini${fallback ? ` (${fallback})` : ''}. Confira.`
+        : `Lido no celular, menos preciso${fallback ? ` (${fallback})` : ''}. Confira.`
   // sem itens para mostrar, fica só o aviso
   if (!items.length) return <p className="px-4 text-footnote text-muted-foreground">{note}</p>
   return (
