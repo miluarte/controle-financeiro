@@ -30,7 +30,7 @@ export default function BillsPage() {
   const { occurrences, loading } = useBills(month)
   const { wallets: usable } = useWallets()
   const { categories } = useCategories()
-  // Todas: todos os meus gastos do mês (cartões pela fatura, o resto pela data). Fixas: só o que é fixo.
+  // Todas: total a pagar nos cartões e toda a movimentação do mês. Fixas: só o que é fixo.
   const [view, setView] = useState<'cards' | 'fixed'>('cards')
   const [openBill, setOpenBill] = useState<BillOccurrence | null>(null)
   const [editing, setEditing] = useState<BillOccurrence | null>(null)

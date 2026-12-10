@@ -121,11 +121,12 @@ export const transactionsApi = {
     return rows.map(toTransaction)
   },
 
-  // Meus gastos fora do cartão de crédito (Pix, débito, dinheiro, outro) de `from` até antes de `toExclusive`: Contas > Todas.
-  getMyOtherExpenses: async (userId: string, from: string, toExclusive: string) => {
+  // Meus gastos e receitas fora do cartão de crédito (Pix, débito, dinheiro, outro) de `from` até antes de `toExclusive`:
+  // lista de Contas > Todas.
+  getMyOtherMoves: async (userId: string, from: string, toExclusive: string) => {
     const rows = unwrap(
       await supabase.from('transactions').select('*')
-        .eq('assigned_to', userId).eq('type', 'expense').eq('status', 'confirmed')
+        .eq('assigned_to', userId).in('type', ['expense', 'income']).eq('status', 'confirmed')
         .is('invoice_ref', null).gte('date', from).lt('date', toExclusive)
         .order('date', { ascending: false }),
     )
