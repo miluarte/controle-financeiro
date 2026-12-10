@@ -12,8 +12,8 @@ import { useCardStatement } from '@/hooks/use-card-statement'
 import { currentMonth } from '@/lib/utils'
 import { FamilyBalances } from './family-balances'
 
-// Meus gastos em todos os cartões (os meus e os da família), pela fatura que vence em cada mês:
-// gráfico por mês, total do mês escolhido, o que repassar e receber da família, e as compras de todos os cartões, por dia.
+// Gráfico e total: o que tenho a pagar nos cartões, pela fatura que vence em cada mês. Abaixo, o que repassar e
+// receber da família e toda a movimentação do mês, por dia (compras dos cartões e o que saiu ou entrou fora deles).
 export function CardStatement() {
   const [month, setMonth] = useState(currentMonth())
   const { months, purchases, total, hasCards, loading } = useCardStatement(month)
@@ -38,12 +38,12 @@ export function CardStatement() {
       {/* logo abaixo do gráfico: o que repassar e o que receber da família, no mês escolhido */}
       <FamilyBalances month={month} />
       <section className="space-y-3">
-        <SectionHeader title="Compras" />
+        <SectionHeader title="Transações" />
         {loading ? (
           <LoadingBlock />
         ) : (
           <TransactionDayList transactions={purchases} onSelect={showTransaction} fullPurchase={false}
-            emptyText="Nenhuma compra nos cartões neste mês" />
+            emptyText="Nenhuma transação neste mês" />
         )}
       </section>
     </div>

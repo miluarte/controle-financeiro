@@ -34,6 +34,14 @@ export const transactionsApi = {
     return rows.map(toTransaction)
   },
 
+  // Os últimos lançamentos que registrei, de qualquer mês (Início): ordem de registro, sem data futura.
+  getRecent: async (userId: string, today: string, limit: number) =>
+    unwrap(
+      await supabase.from('transactions').select('*')
+        .eq('assigned_to', userId).eq('status', 'confirmed').lte('date', today)
+        .order('created_at', { ascending: false }).limit(limit),
+    ).map(toTransaction),
+
   // Meus gastos confirmados num período (`to` inclusive), só categoria e valor: tela de categorias da Análise.
   // Mesma regra do category_spending (gasto, confirmado, atribuído a mim).
   // A API devolve até 1.000 linhas por vez: busca em páginas.
@@ -108,6 +116,18 @@ export const transactionsApi = {
       await supabase.from('transactions').select('*')
         .eq('assigned_to', userId).eq('type', 'expense').eq('status', 'confirmed')
         .not('invoice_ref', 'is', null).gte('invoice_ref', fromRef).lte('invoice_ref', toRef)
+        .order('date', { ascending: false }),
+    )
+    return rows.map(toTransaction)
+  },
+
+  // Meus gastos e receitas fora do cartão de crédito (Pix, débito, dinheiro, outro) de `from` até antes de `toExclusive`:
+  // lista de Contas > Todas.
+  getMyOtherMoves: async (userId: string, from: string, toExclusive: string) => {
+    const rows = unwrap(
+      await supabase.from('transactions').select('*')
+        .eq('assigned_to', userId).in('type', ['expense', 'income']).eq('status', 'confirmed')
+        .is('invoice_ref', null).gte('date', from).lt('date', toExclusive)
         .order('date', { ascending: false }),
     )
     return rows.map(toTransaction)

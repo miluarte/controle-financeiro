@@ -3,23 +3,13 @@
 import { SectionHeader } from '@/components/ios/section-header'
 import { TransactionDayList } from '@/components/transactions/transaction-day-list'
 import { useShowTransaction } from '@/components/transactions/use-show-transaction'
-import { useMonthTransactions } from '@/hooks/use-month-transactions'
-import type { Transaction } from '@/lib/types'
-import { todayIso } from '@/lib/utils'
+import { useRecentTransactions } from '@/hooks/use-recent-transactions'
 import { LoadingBlock } from '@/components/shared/loading-dots'
 
-// HOM-4: últimas transações do mês, com atalho "Ver todas". "Últimas" = as registradas por último, sem
-// parcelas com data futura (só o que já aconteceu); na lista, agrupadas por dia.
-function latest(list: Transaction[], limit: number) {
-  const today = todayIso()
-  return list.filter(t => t.date <= today)
-    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-    .slice(0, limit)
-    .sort((a, b) => b.date.localeCompare(a.date))
-}
-
+// HOM-4: últimas transações, com atalho "Ver todas". "Últimas" = as registradas por último, de qualquer mês,
+// sem parcelas com data futura (só o que já aconteceu); na lista, agrupadas por dia.
 export function RecentTransactions({ month, limit = 5 }: { month: string; limit?: number }) {
-  const { transactions, loading } = useMonthTransactions(month)
+  const { transactions, loading } = useRecentTransactions(limit)
   const showTransaction = useShowTransaction()
 
   return (
@@ -28,7 +18,7 @@ export function RecentTransactions({ month, limit = 5 }: { month: string; limit?
       {loading ? (
         <LoadingBlock />
       ) : (
-        <TransactionDayList transactions={latest(transactions, limit)} onSelect={showTransaction} />
+        <TransactionDayList transactions={transactions} onSelect={showTransaction} />
       )}
     </section>
   )

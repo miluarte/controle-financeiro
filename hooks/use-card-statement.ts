@@ -6,14 +6,15 @@ import { useSession } from '@/hooks/use-session'
 import { useWallets } from '@/hooks/use-wallets'
 import { transactionsApi } from '@/lib/api/transactions'
 import { invoiceDueMonth } from '@/lib/invoice'
-import { addMonths } from '@/lib/utils'
+import { addMonths, monthRange } from '@/lib/utils'
 
 // Meses mostrados no gráfico: 3 antes e 3 depois do mês escolhido.
 const SPAN = 3
 
-// Meus gastos em todos os cartões de crédito (os meus e os da família), pela fatura que vence em cada mês.
-// months: total de cada mês do gráfico. purchases: as compras das faturas que vencem no mês escolhido,
-// da mais recente para a mais antiga. Só as compras no meu nome: no cartão de outra pessoa, só a minha parte.
+// Contas > Todas. months e total: o que tenho a pagar nos cartões de crédito (os meus e os da família), pela fatura
+// que vence em cada mês. purchases: toda a movimentação do mês escolhido (2026-12-10, pedido da Milena): as compras
+// dessas faturas e os gastos e receitas fora do crédito (Pix, débito, dinheiro, outro) pela data, do mais recente
+// para o mais antigo. Só o que está no meu nome: no cartão de outra pessoa, só a minha parte.
 export function useCardStatement(month: string) {
   const { session } = useSession()
   const me = session?.user.id
@@ -25,6 +26,9 @@ export function useCardStatement(month: string) {
   const to = `${range[range.length - 1]}-01`
   const { data: list, isLoading } = useSWR(me ? ['card-statement', me, from, to] : null,
     () => transactionsApi.getMyCardPurchases(me!, from, to))
+  const { start, endExclusive } = monthRange(month)
+  const { data: other, isLoading: loadingOther } = useSWR(me ? ['other-moves', me, month] : null,
+    () => transactionsApi.getMyOtherMoves(me!, start, endExclusive))
 
   return useMemo(() => {
     const walletById = new Map(wallets.map(w => [w.id, w]))
@@ -39,10 +43,12 @@ export function useCardStatement(month: string) {
       month: m,
       total: withDue.filter(x => x.due === m).reduce((s, x) => s + x.t.amount, 0),
     }))
-    const purchases = withDue.filter(x => x.due === month).map(x => x.t)
+    const onCards = withDue.filter(x => x.due === month).map(x => x.t)
+    const total = onCards.reduce((s, t) => s + t.amount, 0)
+    const purchases = [...onCards, ...(other ?? [])]
       .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-    const total = purchases.reduce((s, t) => s + t.amount, 0)
-    const hasCards = wallets.some(w => w.type === 'credit')
-    return { months, purchases, total, hasCards, loading: loadingWallets || isLoading }
-  }, [range, month, wallets, list, loadingWallets, isLoading])
+    // sem cartão e sem movimentação no mês, a tela mostra o convite para cadastrar um cartão
+    const hasCards = wallets.some(w => w.type === 'credit') || purchases.length > 0
+    return { months, purchases, total, hasCards, loading: loadingWallets || isLoading || loadingOther }
+  }, [range, month, wallets, list, other, loadingWallets, isLoading, loadingOther])
 }
