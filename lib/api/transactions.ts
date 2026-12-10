@@ -121,6 +121,17 @@ export const transactionsApi = {
     return rows.map(toTransaction)
   },
 
+  // Meus gastos fora do cartão de crédito (Pix, débito, dinheiro, outro) de `from` até antes de `toExclusive`: Contas > Todas.
+  getMyOtherExpenses: async (userId: string, from: string, toExclusive: string) => {
+    const rows = unwrap(
+      await supabase.from('transactions').select('*')
+        .eq('assigned_to', userId).eq('type', 'expense').eq('status', 'confirmed')
+        .is('invoice_ref', null).gte('date', from).lt('date', toExclusive)
+        .order('date', { ascending: false }),
+    )
+    return rows.map(toTransaction)
+  },
+
   // Compras de um cartão numa fatura (todas que eu posso ver).
   getByInvoice: async (walletId: string, invoiceRef: string) => {
     const rows = unwrap(
