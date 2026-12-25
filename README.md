@@ -18,7 +18,7 @@
 - **Análise.** Orçamento, ritmo do mês, livre por dia, metas por categoria, histórico e replanejamento.
 - **Automações do iPhone.** Apple Pay, toque duplo nas costas e SMS do banco pelo app Atalhos.
 - **Avisos.** Contas a vencer, lembrete de registro, resumo da semana, orçamento, ritmo e gasto fora do padrão.
-- **Crédito.** Juros por banco (API do Banco Central), custo de atraso e simulador de empréstimo.
+- **Crédito.** Juros por banco (API do Banco Central), custo de atraso da fatura.
 - **Privacidade.** Cada pessoa só vê o que é dela, garantido no banco (RLS). Face ID opcional.
 
 Tudo roda em planos gratuitos.
